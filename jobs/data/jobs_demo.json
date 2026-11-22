@@ -1,0 +1,41 @@
+[
+  {
+    "id": "java-82", "title": "Programistka lub programista Java", "company": "Opolska Pracownia Systemów",
+    "published_at": "2026-11-19T08:00:00+00:00", "location": "Polska",
+    "requirements": [
+      {"skill": "Java", "weight": 30}, {"skill": "Kafka", "weight": 20},
+      {"skill": "REST", "weight": 20}, {"skill": "SQL", "weight": 15}, {"skill": "Docker", "weight": 15}
+    ]
+  },
+  {
+    "id": "java-80", "title": "Programistka lub programista integracji", "company": "Odrzańskie API",
+    "published_at": "2026-11-18T09:00:00+00:00", "location": "Polska",
+    "requirements": [
+      {"skill": "Java", "weight": 35}, {"skill": "Kafka", "weight": 20},
+      {"skill": "REST", "weight": 20}, {"skill": "SQL", "weight": 15}, {"skill": "Docker", "weight": 10}
+    ]
+  },
+  {
+    "id": "java-79", "title": "Programistka lub programista przetwarzania zdarzeń", "company": "Szyna Miejska",
+    "published_at": "2026-11-17T10:00:00+00:00", "location": "Polska",
+    "requirements": [
+      {"skill": "Java", "weight": 30}, {"skill": "Kafka", "weight": 30},
+      {"skill": "REST", "weight": 16}, {"skill": "SQL", "weight": 12}, {"skill": "Docker", "weight": 12}
+    ]
+  },
+  {
+    "id": "java-senior", "title": "Starsza programistka lub starszy programista Java", "company": "Systemy Nad Odrą",
+    "published_at": "2026-11-16T10:00:00+00:00", "location": "Polska",
+    "requirements": [
+      {"skill": "Java", "weight": 30, "mandatory": true, "commercial_years": 3},
+      {"skill": "REST", "weight": 35}, {"skill": "SQL", "weight": 35}
+    ]
+  },
+  {
+    "id": "backend-database", "title": "Programistka lub programista zaplecza", "company": "Pracownia Danych",
+    "published_at": "2026-11-15T10:00:00+00:00", "location": "Polska",
+    "requirements": [
+      {"skill": "C#", "weight": 45}, {"skill": "MariaDB", "weight": 45}, {"skill": "Docker", "weight": 10}
+    ]
+  }
+]

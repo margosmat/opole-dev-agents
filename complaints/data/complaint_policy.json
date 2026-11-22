@@ -1,0 +1,11 @@
+{
+  "cost_limits_grosz": {"low": 10000, "medium": 50000},
+  "minimum_score_confidence": 0.55,
+  "priority_urgency": 3,
+  "actions": {
+    "consultant_review": "Następny krok to weryfikacja sprawy przez konsultanta.",
+    "priority_delivery_review": "Następny krok to priorytetowe sprawdzenie dostawy.",
+    "request_photo": "Proszę o przesłanie zdjęcia pokazującego uszkodzenie produktu.",
+    "standard_review": "Następny krok to standardowa weryfikacja zgłoszenia."
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "informacja": {
+    "title": "Wniosek o udostępnienie informacji publicznej",
+    "description": "Prośba o dane dotyczące wydatków, działań lub dokumentów miasta.",
+    "example": "Chcę się dowiedzieć, ile miasto wydało na remont rynku.",
+    "keywords": ["informacj", "wydało", "wydat", "kosztował", "udostępn"],
+    "fields": [
+      {"key": "okres", "label": "Okres objęty wnioskiem", "question": "Jakiego okresu dotyczy wniosek? Możesz podać na przykład rok 2025."},
+      {"key": "kontakt", "label": "Kontakt do odpowiedzi", "question": "Na jaki adres e-mail ma trafić odpowiedź? W demo użyj adresu z example.com.", "type": "email"}
+    ]
+  },
+  "usterka": {
+    "title": "Zgłoszenie usterki infrastruktury miejskiej",
+    "description": "Zgłoszenie miejsca i rodzaju awarii latarni, chodnika lub innej infrastruktury.",
+    "example": "Latarnia przy przejściu na Wrocławskiej nie działa.",
+    "keywords": ["usterk", "latarn", "chodnik", "awari", "nie działa"],
+    "fields": [
+      {"key": "miejsce", "label": "Dokładna lokalizacja", "question": "Podaj numer budynku albo inny punkt orientacyjny przy usterce."}
+    ]
+  },
+  "sala": {
+    "title": "Wniosek o rezerwację sali",
+    "description": "Prośba o udostępnienie sali na spotkanie lub wydarzenie w domu kultury.",
+    "example": "Potrzebujemy sali na spotkanie koła szachowego.",
+    "keywords": ["salę", "sali", "rezerwac", "domu kultury"],
+    "fields": [
+      {"key": "termin", "label": "Termin spotkania", "question": "Podaj termin w formacie RRRR-MM-DD GG:MM, na przykład 2026-12-04 18:00.", "type": "datetime"},
+      {"key": "uczestnicy", "label": "Liczba uczestników", "question": "Ile osób weźmie udział? Podaj liczbę całkowitą.", "type": "count"}
+    ]
+  }
+}

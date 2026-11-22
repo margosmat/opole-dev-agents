@@ -1,0 +1,19 @@
+[project]
+name = "opole-dev-agents"
+version = "0.1.0"
+description = "Local Google ADK workflows for an Opole developer meetup"
+requires-python = ">=3.11"
+dependencies = [
+    "basal[mlx] @ https://github.com/rkinas/basal/archive/refs/tags/v2.8.1.tar.gz",
+    "google-adk==2.15.0",
+    "httpx>=0.28,<1",
+    "litellm>=1.83,<2",
+    "python-docx>=1.2,<2",
+]
+
+[project.optional-dependencies]
+# Keep the earlier `uv sync --extra models` command working.
+models = []
+
+[tool.uv]
+package = false

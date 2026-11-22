@@ -1,0 +1,35 @@
+{
+  "name": "Aleksandra Lis",
+  "contact": "Opole · aleksandra.lis@example.com",
+  "skills": {
+    "c#": {"level": "commercial", "years": 5, "family": "backend", "evidence": ["work-most", "work-opole"]},
+    "java": {"level": "beginner", "years": 0, "family": "backend", "evidence": ["project-rozklad"]},
+    "rabbitmq": {"level": "commercial", "years": 3, "family": "messaging", "evidence": ["project-kolejka", "work-most"]},
+    "rest": {"level": "commercial", "years": 5, "family": "api", "evidence": ["work-most", "work-opole"]},
+    "sql": {"level": "commercial", "years": 5, "family": "database", "evidence": ["work-opole"]},
+    "postgresql": {"level": "commercial", "years": 3, "family": "database", "evidence": ["work-opole"]},
+    "docker": {"level": "commercial", "years": 3, "family": "deployment", "evidence": ["work-most"]}
+  },
+  "evidence": {
+    "work-most": {
+      "title": "Starsza programistka .NET",
+      "context": "Most Danych · 2024–2026",
+      "text": "Rozwijałam usługi w C# i REST API do obsługi przesyłek. Utrzymywałam kolejki RabbitMQ i środowiska testowe w Dockerze."
+    },
+    "work-opole": {
+      "title": "Inżynierka oprogramowania",
+      "context": "Opolski System Dostaw · 2021–2024",
+      "text": "Tworzyłam usługi C# i REST API do rozliczania dostaw. Optymalizowałam zapytania SQL w PostgreSQL."
+    },
+    "project-rozklad": {
+      "title": "Rozkład Opole",
+      "context": "Projekt poboczny · 2025",
+      "text": "Zbudowałam prostą aplikację w Javie do odczytu rozkładu w plikach CSV. Używałam Javy na poziomie podstawowym."
+    },
+    "project-kolejka": {
+      "title": "Kolejka Zdarzeń",
+      "context": "Projekt poboczny · 2026",
+      "text": "Przygotowałam demonstrację ponawiania dostarczania komunikatów i obsługi kolejki błędów w RabbitMQ."
+    }
+  }
+}

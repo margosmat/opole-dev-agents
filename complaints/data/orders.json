@@ -1,0 +1,40 @@
+{
+  "Z-1001": {
+    "customer_id": "K-001",
+    "ordered_on": "2026-11-15",
+    "status": "w transporcie",
+    "items": [{"sku": "KLA-01", "name": "Klawiatura mechaniczna", "price_grosz": 24900}],
+    "complaints": []
+  },
+  "Z-1002": {
+    "customer_id": "K-001",
+    "ordered_on": "2026-10-20",
+    "status": "doręczone",
+    "items": [{"sku": "MYS-01", "name": "Mysz bezprzewodowa", "price_grosz": 11990}],
+    "complaints": [{"reported_on": "2026-10-23", "issue": "Brak odbiornika USB", "status": "zamknięta"}]
+  },
+  "Z-2001": {
+    "customer_id": "K-002",
+    "ordered_on": "2026-11-16",
+    "status": "doręczone",
+    "items": [
+      {"sku": "ETU-01", "name": "Etui ochronne", "price_grosz": 3990, "aliases": ["etui"]},
+      {"sku": "SZK-01", "name": "Szkło ochronne", "price_grosz": 2990, "aliases": ["szkło", "szybka"]}
+    ],
+    "complaints": []
+  },
+  "Z-2002": {
+    "customer_id": "K-002",
+    "ordered_on": "2026-08-12",
+    "status": "doręczone",
+    "items": [{"sku": "LAD-01", "name": "Ładowarka USB-C", "price_grosz": 6900}],
+    "complaints": [{"reported_on": "2026-08-17", "issue": "Uszkodzone opakowanie", "status": "zamknięta"}]
+  },
+  "Z-3001": {
+    "customer_id": "K-003",
+    "ordered_on": "2026-11-14",
+    "status": "doręczone",
+    "items": [{"sku": "MON-01", "name": "Monitor 27 cali", "price_grosz": 149900}],
+    "complaints": []
+  }
+}

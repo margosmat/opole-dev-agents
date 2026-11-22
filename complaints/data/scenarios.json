@@ -1,0 +1,23 @@
+[
+  {
+    "customer_id": "K-001",
+    "order_id": "Z-1001",
+    "message": "Dzień dobry, przesyłka jeszcze nie dotarła. Klawiatura jest mi potrzebna jutro rano do pracy.",
+    "frustration": [0.88, 0.08, 0.03, 0.01],
+    "urgency": [0.01, 0.03, 0.10, 0.86]
+  },
+  {
+    "customer_id": "K-002",
+    "order_id": "Z-2001",
+    "message": "To jest skandal! Nowe etui ma rysę. Mam już dość takich pomyłek!",
+    "frustration": [0.01, 0.02, 0.12, 0.85],
+    "urgency": [0.07, 0.83, 0.08, 0.02]
+  },
+  {
+    "customer_id": "K-003",
+    "order_id": "Z-3001",
+    "message": "Monitor dotarł z pękniętą matrycą. Proszę o pomoc.",
+    "frustration": [0.14, 0.72, 0.11, 0.03],
+    "urgency": [0.03, 0.18, 0.70, 0.09]
+  }
+]
