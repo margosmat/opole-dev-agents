@@ -7,7 +7,7 @@ from google.adk.agents.invocation_context import InvocationContext
 from google.adk.events import Event
 
 from demo_documents import create_document, document_bytes
-from demo_support import add_docx, bielik_agent, generate_text, load_json, make_event, model_mode
+from demo_support import ModelOutput, add_docx, bielik_agent, load_json, make_event, model_mode, run_model
 
 from .matching import rank_offer, validate_requirements
 from .sources import DATA_DIR, fetch_offers
@@ -52,7 +52,7 @@ class ScanOffers(BaseAgent):
     async def _run_async_impl(self, ctx: InvocationContext) -> AsyncGenerator[Event, None]:
         offers, errors = await fetch_offers(self.source, set(self.seen_ids), self.limit)
         yield make_event(
-            self.name,
+            ctx, self.name,
             **{"temp:job_offers": offers, "job_scan": {"source": self.source, "new_count": len(offers), "errors": errors}},
         )
 
@@ -72,8 +72,11 @@ class RankOffers(BaseAgent):
                     description = offer["description"]
                     if not self.extractor or not 0 < len(description) <= 20000:
                         raise ValueError("Offer needs a local extractor and a complete description")
-                    yield make_event(self.name, **{"temp:job_description": {"tytuł": offer["title"], "opis": description}})
-                    raw = read_model_list(await generate_text(self.extractor, ctx), "requirements")
+                    yield make_event(ctx, self.name, **{"temp:job_description": {"tytuł": offer["title"], "opis": description}})
+                    output = ModelOutput()
+                    async for event in run_model(self.extractor, ctx, output):
+                        yield event
+                    raw = read_model_list(output.text, "requirements")
                     requirements = validate_requirements(raw, description=description)
                 ranking.append(await rank_offer(offer, requirements, skills, self.mode))
             except Exception as error:
@@ -83,7 +86,7 @@ class RankOffers(BaseAgent):
                     "reason": type(error).__name__,
                 })
         ranking.sort(key=lambda offer: (offer["accepted"], offer["coverage"], offer["published_at"]), reverse=True)
-        yield make_event(self.name, job_ranking=ranking, job_errors=errors)
+        yield make_event(ctx, self.name, job_ranking=ranking, job_errors=errors)
 
 
 def render_cv(profile: dict, evidence_ids: list[str], offer: dict) -> bytes:
@@ -107,7 +110,7 @@ class TailorCv(BaseAgent):
     async def _run_async_impl(self, ctx: InvocationContext) -> AsyncGenerator[Event, None]:
         offer = next((entry for entry in ctx.session.state["job_ranking"] if entry["accepted"]), None)
         if offer is None:
-            yield make_event(self.name, "Brak nowej oferty spełniającej próg dopasowania.", job_cv=None)
+            yield make_event(ctx, self.name, "Brak nowej oferty spełniającej próg dopasowania.", job_cv=None)
             return
 
         profile = load_json(DATA_DIR / "candidate.json")
@@ -116,9 +119,12 @@ class TailorCv(BaseAgent):
         evidence = {key: profile["evidence"][key] for key in evidence_ids}
         source = "fixture"
         if self.selector:
-            yield make_event(self.name, **{"temp:cv_evidence": {"wymagania": priorities, "wpisy": evidence}})
+            yield make_event(ctx, self.name, **{"temp:cv_evidence": {"wymagania": priorities, "wpisy": evidence}})
             try:
-                selection = read_model_list(await generate_text(self.selector, ctx), "evidence_ids")
+                output = ModelOutput()
+                async for event in run_model(self.selector, ctx, output):
+                    yield event
+                selection = read_model_list(output.text, "evidence_ids")
                 if not selection or any(not isinstance(key, str) or key not in evidence for key in selection):
                     raise ValueError("CV selection contains unsupported evidence")
                 evidence_ids = list(dict.fromkeys(selection))
@@ -128,7 +134,7 @@ class TailorCv(BaseAgent):
                 source = "reguły"
         filename = "cv-aleksandra-lis.docx"
         event = make_event(
-            self.name, f"CV dla oferty „{offer['title']}” jest gotowe.",
+            ctx, self.name, f"CV dla oferty „{offer['title']}” jest gotowe.",
             job_cv={"filename": filename, "offer_id": offer["id"], "evidence": evidence_ids, "selection": source},
         )
         await add_docx(ctx, event, filename, render_cv(profile, evidence_ids, offer))

@@ -49,6 +49,18 @@ Select `complaints` in ADK Web. Fixture decisions come from `complaints/data/sce
 
 For Anna, reply with `Z-1001` when prompted. For Zofia, the session finds her only order. The cost estimate uses the unit price of the affected item under the fictional store policy.
 
+You can also select the customer and describe the complaint in one message.
+
+~~~text
+/klient K-001 Dzień dobry, przesyłka jeszcze nie dotarła. Klawiatura jest mi potrzebna jutro rano do pracy.
+~~~
+
+The assistant keeps the description and asks for the order number. Reply with `Z-1001`. To supply all the details at once, include the order number after the customer identifier.
+
+~~~text
+/klient K-001 Z-1001 Dzień dobry, przesyłka jeszcze nie dotarła. Klawiatura jest mi potrzebna jutro rano do pracy.
+~~~
+
 ## Public office
 
 Select `office` in ADK Web. Send an opening message and answer each prompt in a separate turn.
@@ -72,6 +84,16 @@ uv run --locked python -m jobs --replay
 The expected results are 82% and 80% accepted, 79% below the threshold, and 88% rejected because the candidate lacks the required commercial Java experience. `ranking.json` lists requirement weights, coverage, and candidate evidence IDs. The CV uses verified entries corresponding to the evidence selected for the best offer.
 
 The CLI remembers assessed listing IDs for each source in `seen.sqlite3`. Run without `--replay` to process only listings it has yet to assess. Use `--out` to keep runs in separate folders.
+
+## Traces and model usage
+
+Run a workflow in local mode and open its session in ADK Web. In Traces, select the Bielik model call to inspect `gen_ai.usage.input_tokens` and `gen_ai.usage.output_tokens`. Its original event is saved in the session with `usageMetadata`. The raw model response is available under `customMetadata.model_response` while the conversation displays the composed workflow reply.
+
+Basal calls appear as `basal.decide` spans. Their attributes include the loaded model, request, answers, `basal.duration_ms` for the whole call, and the server's original `basal.usage`. Token counts reported by the server appear under the same `gen_ai.usage.*` attributes. A reported output count of zero is valid for a decision model. Missing counts remain unknown. Failed calls retain timing, HTTP status when available, and error type.
+
+Fixture mode and customer selection commands perform no model inference. Model statistics appear on new local-mode runs after restarting ADK with the updated code.
+
+The Traces view groups model spans beneath the workflow response using its `invocationId`. Workflow events and model events carry the same invocation ID. Trace spans are held in the running ADK server's memory, so after a server restart, send a new message to record a fresh trace for the session.
 
 ## Local model mode
 

@@ -11,7 +11,7 @@ from google.adk.agents import BaseAgent, LlmAgent
 from google.adk.agents.invocation_context import InvocationContext
 from google.adk.events import Event
 
-from demo_support import bielik_agent, generate_text, load_json, make_event, model_mode
+from demo_support import ModelOutput, bielik_agent, load_json, make_event, model_mode, run_model
 
 from .decisions import Assessment, Score, assess_with_basal
 
@@ -117,30 +117,42 @@ class ComplaintAgent(BaseAgent):
         text = "\n".join(part.text for part in parts or [] if part.text).strip()
         state = ctx.session.state
         customer_id = state.get("complaint_customer")
-        if text.casefold().split(maxsplit=1)[:1] == ["/klient"]:
-            customer_id = text[len("/klient") :].strip().upper()
-            if customer_id in CUSTOMERS:
-                customer = CUSTOMERS[customer_id]["name"]
+        pending = state.get("complaint_pending") or {}
+        command = text.split(maxsplit=2)
+        if command and command[0].casefold() == "/klient":
+            customer_id = command[1].upper() if len(command) > 1 else None
+            if customer_id not in CUSTOMERS:
                 yield make_event(
-                    self.name,
-                    f"Wybrany klient demo to {customer}. Opisz problem i podaj numer zamówienia, jeśli go znasz.",
-                    complaint_customer=customer_id,
-                    complaint_pending=None,
-                    complaint_triage=None,
-                    complaint_draft_source=None,
+                    ctx, self.name,
+                    "Podaj poprawny identyfikator klienta demo, np. /klient K-001. "
+                    "Po identyfikatorze możesz od razu opisać problem.",
                 )
+                return
+            text = command[2] if len(command) > 2 else ""
+            pending = {}
+            customer = CUSTOMERS[customer_id]["name"]
+            yield make_event(
+                ctx, self.name,
+                None if text else (
+                    f"Wybrany klient demo to {customer}. Opisz problem i podaj numer zamówienia, jeśli go znasz."
+                ),
+                complaint_customer=customer_id,
+                complaint_pending=None,
+                complaint_triage=None,
+                complaint_draft_source=None,
+            )
+            if not text:
                 return
         if customer_id not in CUSTOMERS:
             yield make_event(
-                self.name,
+                ctx, self.name,
                 "Wybierz klienta demo poleceniem /klient K-001, /klient K-002 albo /klient K-003.",
             )
             return
         if not text:
-            yield make_event(self.name, "Napisz, czego dotyczy reklamacja.")
+            yield make_event(ctx, self.name, "Napisz, czego dotyczy reklamacja.")
             return
 
-        pending = state.get("complaint_pending") or {}
         references = set(ORDER_ID.findall(text.upper()))
         message = ORDER_ID.sub("", text).lstrip(" \t\n,.:;-").strip()
         if pending:
@@ -151,7 +163,7 @@ class ComplaintAgent(BaseAgent):
         order_id = next(iter(references), default_order) if len(references) <= 1 else None
         if order_id not in own_orders:
             yield make_event(
-                self.name,
+                ctx, self.name,
                 "Podaj jeden numer zamówienia przypisany do wybranego klienta demo.",
                 complaint_pending={"message": message},
                 complaint_triage=None,
@@ -160,7 +172,7 @@ class ComplaintAgent(BaseAgent):
 
         if not message:
             yield make_event(
-                self.name,
+                ctx, self.name,
                 "Opisz problem z tym zamówieniem.",
                 complaint_pending={"message": "", "order_id": order_id},
                 complaint_triage=None,
@@ -172,7 +184,7 @@ class ComplaintAgent(BaseAgent):
         if item is None:
             choices = ", ".join(f"{entry['name']} ({entry['sku']})" for entry in order["items"])
             yield make_event(
-                self.name,
+                ctx, self.name,
                 f"Podaj kod produktu, którego dotyczy sprawa. W zamówieniu są {choices}.",
                 complaint_pending={"message": message, "order_id": order_id},
                 complaint_triage=None,
@@ -183,7 +195,7 @@ class ComplaintAgent(BaseAgent):
             assessment = fixture_assessment(customer_id, order_id, message)
             if assessment is None:
                 yield make_event(
-                    self.name,
+                    ctx, self.name,
                     "Tryb demonstracyjny ocenia przygotowane wiadomości z README. "
                     "Rozpocznij od wyboru klienta lub uruchom tryb lokalnych modeli.",
                     complaint_pending=None,
@@ -195,7 +207,7 @@ class ComplaintAgent(BaseAgent):
                 assessment = await assess_with_basal(self.basal_url, message, order["status"])
             except (httpx.HTTPError, KeyError, TypeError, ValueError):
                 yield make_event(
-                    self.name,
+                    ctx, self.name,
                     "Ocena reklamacji jest chwilowo niedostępna. Sprawdź serwer Basal i ponów próbę.",
                     complaint_triage=None,
                 )
@@ -218,7 +230,7 @@ class ComplaintAgent(BaseAgent):
             else f"Dziękuję za opis problemu z zamówieniem {order_id}."
         )
         yield make_event(
-            self.name,
+            ctx, self.name,
             **{
                 "complaint_triage": triage,
                 "complaint_pending": None,
@@ -228,7 +240,10 @@ class ComplaintAgent(BaseAgent):
         source = "fixture"
         if self.writer:
             try:
-                proposal = json.loads(await generate_text(self.writer, ctx))["acknowledgment"]
+                output = ModelOutput()
+                async for event in run_model(self.writer, ctx, output):
+                    yield event
+                proposal = json.loads(output.text)["acknowledgment"]
                 proposed = re.split(r"(?<=[.!?])\s+|\n", proposal.strip(), maxsplit=1)[0]
                 if not proposed or len(proposed) > 200 or COMMITMENT.search(proposed):
                     raise ValueError("Draft did not stay within the acknowledgment")
@@ -238,7 +253,7 @@ class ComplaintAgent(BaseAgent):
                 LOGGER.warning("Could not draft the complaint acknowledgment with Bielik: %s", error)
                 source = "szablon"
         yield make_event(
-            self.name, f"{opening} {decision['next_step']}",
+            ctx, self.name, f"{opening} {decision['next_step']}",
             complaint_draft_source=source,
         )
 

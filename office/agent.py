@@ -12,7 +12,7 @@ from google.adk.agents.invocation_context import InvocationContext
 from google.adk.events import Event
 
 from demo_documents import create_document, document_bytes
-from demo_support import add_docx, ask_basal, bielik_agent, generate_text, load_json, make_event, model_mode
+from demo_support import ModelOutput, add_docx, ask_basal, bielik_agent, load_json, make_event, model_mode, run_model
 
 CASES = load_json(Path(__file__).with_name("office_cases.json"))
 ROUTES = {key: case["description"] for key, case in CASES.items()} | {"inna": "Inna sprawa"}
@@ -92,27 +92,27 @@ class OfficeAgent(BaseAgent):
         case_state = ctx.session.state.get("office_case") or {}
         command = message.casefold().split(maxsplit=1)
         if command == ["/nowa"]:
-            yield make_event(self.name, "Opisz nową sprawę.", office_case=None, office_route=None)
+            yield make_event(ctx, self.name, "Opisz nową sprawę.", office_case=None, office_route=None)
             return
         if command == ["/wzor"]:
             key = case_state.get("key")
             if key:
                 filename = f"wzor-{key}.docx"
-                event = make_event(self.name, f"Pusty wzór do pobrania: {filename}.")
+                event = make_event(ctx, self.name, f"Pusty wzór do pobrania: {filename}.")
                 await add_docx(ctx, event, filename, render_case(CASES[key]))
                 yield event
             else:
-                yield make_event(self.name, "Najpierw opisz sprawę. " + ROUTE_HELP)
+                yield make_event(ctx, self.name, "Najpierw opisz sprawę. " + ROUTE_HELP)
             return
 
         if command[:1] == ["/sprawa"]:
             if len(command) < 2 or command[1] not in CASES:
-                yield make_event(self.name, ROUTE_HELP)
+                yield make_event(ctx, self.name, ROUTE_HELP)
                 return
             key, routing = command[1], {"source": "manual"}
             original = case_state.get("description", "") if not case_state.get("key") else ""
         elif not message:
-            yield make_event(self.name, "Opisz sprawę i podaj informacje, które ma zawierać dokument.")
+            yield make_event(ctx, self.name, "Opisz sprawę i podaj informacje, które ma zawierać dokument.")
             return
         elif not case_state.get("key") or case_state.get("complete"):
             original = message
@@ -126,7 +126,7 @@ class OfficeAgent(BaseAgent):
         if routing:
             if not key:
                 yield make_event(
-                    self.name, "Potrzebuję doprecyzowania. " + ROUTE_HELP,
+                    ctx, self.name, "Potrzebuję doprecyzowania. " + ROUTE_HELP,
                     office_case={"description": original}, office_route=routing,
                 )
                 return
@@ -134,7 +134,7 @@ class OfficeAgent(BaseAgent):
             question = case["fields"][0]["question"] if original else "Opisz sprawę."
             filename = f"wzor-{key}.docx"
             event = make_event(
-                self.name,
+                ctx, self.name,
                 f"{case['title']}. Pusty wzór do pobrania: {filename}.\n\n{question}",
                 office_case={"key": key, "description": original, "values": {}}, office_route=routing,
             )
@@ -150,19 +150,22 @@ class OfficeAgent(BaseAgent):
         else:
             pending = fields.pop(0)
             if not valid(pending, message):
-                yield make_event(self.name, pending["question"])
+                yield make_event(ctx, self.name, pending["question"])
                 return
             values[pending["key"]] = message
         current = {"key": key, "description": original, "values": values}
         if fields:
-            yield make_event(self.name, fields[0]["question"], office_case=current)
+            yield make_event(ctx, self.name, fields[0]["question"], office_case=current)
             return
 
         description, source = original, self.mode
         if self.writer:
-            yield make_event(self.name, **{"temp:office_draft": {"opis": original}})
+            yield make_event(ctx, self.name, **{"temp:office_draft": {"opis": original}})
             try:
-                draft = await generate_text(self.writer, ctx)
+                output = ModelOutput()
+                async for event in run_model(self.writer, ctx, output):
+                    yield event
+                draft = output.text
                 draft = draft.removesuffix(f"[{self.writer.name}]").strip()
                 draft = re.sub(r"^Opis sprawy\s*:\s*", "", draft, flags=re.IGNORECASE)
                 if not draft:
@@ -174,7 +177,7 @@ class OfficeAgent(BaseAgent):
                 source = "user_description"
         filename = f"szkic-{key}.docx"
         event = make_event(
-            self.name,
+            ctx, self.name,
             f"Szkic do pobrania: {filename}." + (
                 " Szkic zawiera opis w brzmieniu podanym przez użytkownika." if source == "user_description" else ""
             ),
