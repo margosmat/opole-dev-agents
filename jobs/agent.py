@@ -2,7 +2,8 @@ import json
 import logging
 from collections.abc import AsyncGenerator
 
-from google.adk.agents import BaseAgent, LlmAgent, SequentialAgent
+from google.adk import Workflow
+from google.adk.agents import BaseAgent, LlmAgent
 from google.adk.agents.invocation_context import InvocationContext
 from google.adk.events import Event
 
@@ -141,7 +142,7 @@ class TailorCv(BaseAgent):
         yield event
 
 
-def build_agent(source: str = "fixture", *, limit: int = 10, seen_ids: list[str] | None = None) -> SequentialAgent:
+def build_agent(source: str = "fixture", *, limit: int = 10, seen_ids: list[str] | None = None) -> Workflow:
     mode = model_mode()
     if source == "live" and mode != "local":
         raise ValueError("Live listings require OPOLE_MODEL_MODE=local to read their requirements")
@@ -151,14 +152,15 @@ def build_agent(source: str = "fixture", *, limit: int = 10, seen_ids: list[str]
     selector = None
     if mode == "local":
         selector = bielik_agent("cv_evidence", cv_instruction, max_tokens=256, json_output=True)
-    return SequentialAgent(
+    return Workflow(
         name="jobs",
         description="Skanowanie ofert pracy i tworzenie CV",
-        sub_agents=[
+        edges=[(
+            "START",
             ScanOffers(name="scan_offers", source=source, limit=limit, seen_ids=seen_ids or []),
             RankOffers(name="rank_offers", mode=mode, extractor=extractor, sub_agents=[extractor] if extractor else []),
             TailorCv(name="tailor_cv", selector=selector, sub_agents=[selector] if selector else []),
-        ],
+        )],
     )
 
 

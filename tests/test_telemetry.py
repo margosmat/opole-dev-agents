@@ -1,4 +1,5 @@
 import json
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -21,7 +22,7 @@ class ReportedUsageModel(BaseLlm):
     async def generate_content_async(self, llm_request, stream=False):
         yield LlmResponse(
             content=types.Content(role="model", parts=[
-                types.Part(text='{"acknowledgment":"Przykro mi, że etui dotarło z rysą."}'),
+                types.Part(text='{"sentences":["Przykro mi, że etui dotarło z rysą.","Opisuje Pan rozczarowanie stanem produktu.","Rozumiemy Pana irytację związaną z tą sytuacją."]}'),
             ]),
             usage_metadata=types.GenerateContentResponseUsageMetadata(
                 prompt_token_count=123, candidates_token_count=17, total_token_count=140,
@@ -33,6 +34,11 @@ class ReportedUsageModel(BaseLlm):
 
 class TraceTests(unittest.TestCase):
     def setUp(self):
+        self.logs = tempfile.TemporaryDirectory()
+        self.addCleanup(self.logs.cleanup)
+        log_patch = patch("complaints.tools.HANDOFF_LOG", Path(self.logs.name) / "handoffs.jsonl")
+        log_patch.start()
+        self.addCleanup(log_patch.stop)
         writer = LlmAgent(
             name="bielik_reply", model=ReportedUsageModel(model="test-bielik"),
             instruction=reply_instruction, include_contents="none",
@@ -115,6 +121,16 @@ class TraceTests(unittest.TestCase):
         self.assertEqual(json.loads(attributes["basal.usage"])["latency_ms"], 6.5)
         self.assertGreater(attributes["basal.duration_ms"], 0)
         self.assertIsNotNone(basal["parent_span_id"])
+        tool, = [span for span in spans if span["name"] == "execute_tool forward_complaint"]
+        self.assertEqual(tool["attributes"]["gen_ai.operation.name"], "execute_tool")
+        self.assertEqual(tool["attributes"]["complaint.flag"], "request_photo")
+        self.assertEqual(tool["attributes"]["complaint.status"], "accepted")
+        receipt = next(event["actions"]["stateDelta"]["complaint_handoff"] for event in events if event.get("actions", {}).get("stateDelta", {}).get("complaint_handoff"))
+        self.assertEqual(receipt["customer_reply"], visible_reply["content"]["parts"][0]["text"])
+        self.assertEqual(receipt["status"], "accepted")
+        self.assertEqual(json.loads(tool["attributes"]["complaint.response"]), receipt)
+        self.assertEqual(json.loads(tool["attributes"]["complaint.request"])["customer_reply"], receipt["customer_reply"])
+        self.assertTrue(any(event.get("actions", {}).get("stateDelta", {}).get("complaint_draft_source") == "bielik" for event in events))
 
     def test_missing_token_counts_are_left_unknown(self):
         self.result.pop("usage")
@@ -126,8 +142,23 @@ class TraceTests(unittest.TestCase):
     def test_failed_basal_request_keeps_timing_and_status(self):
         events, spans = self.run_complaint(status=503)
         self.assertFalse(any(event["author"] == "bielik_reply" for event in events))
+        self.assertFalse(any(part.get("functionCall") for event in events for part in (event.get("content") or {}).get("parts", [])))
         basal, = [span for span in spans if span["name"] == "basal.decide"]
         self.assertEqual(basal["attributes"]["http.response.status_code"], 503)
         self.assertEqual(basal["attributes"]["error.type"], "HTTPStatusError")
         self.assertGreater(basal["attributes"]["basal.duration_ms"], 0)
         self.assertNotIn("gen_ai.usage.input_tokens", basal["attributes"])
+
+    def test_failed_handoff_is_traced_as_an_error_with_its_response(self):
+        with patch("complaints.tools.HANDOFF_LOG", Path(self.logs.name)):
+            events, spans = self.run_complaint()
+        tool, = [span for span in spans if span["name"] == "execute_tool forward_complaint"]
+        self.assertEqual(tool["attributes"]["complaint.status"], "error")
+        self.assertEqual(tool["attributes"]["error.type"], "IsADirectoryError")
+        response = next(
+            part["functionResponse"]
+            for event in events for part in (event.get("content") or {}).get("parts", [])
+            if part.get("functionResponse")
+        )
+        self.assertEqual(response["response"]["status"], "error")
+        self.assertNotIn("ticket_id", response["response"])

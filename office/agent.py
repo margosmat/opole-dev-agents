@@ -7,9 +7,12 @@ from datetime import datetime
 from pathlib import Path
 
 import httpx
+from google.adk import Context, Workflow
 from google.adk.agents import BaseAgent, LlmAgent
 from google.adk.agents.invocation_context import InvocationContext
 from google.adk.events import Event
+from google.adk.workflow import node
+from google.genai import types
 
 from demo_documents import create_document, document_bytes
 from demo_support import ModelOutput, add_docx, ask_basal, bielik_agent, load_json, make_event, model_mode, run_model
@@ -82,88 +85,85 @@ def instruction(context) -> str:
     )
 
 
-class OfficeAgent(BaseAgent):
+def office_event(text: str | None = None, *, output: dict | None = None, **state) -> Event:
+    """Keep user-facing replies in the model role when native nodes emit events."""
+    return Event(
+        content=types.Content(role="model", parts=[types.Part(text=text)]) if text else None,
+        state=state, output=output,
+    )
+
+
+@node(name="office_input")
+async def read_turn(ctx: Context) -> AsyncGenerator[Event, None]:
+    parts = ctx.user_content.parts if ctx.user_content else None
+    message = "\n".join(part.text for part in parts or [] if part.text).strip()
+    case_state = ctx.state.get("office_case") or {}
+    command = message.casefold().split(maxsplit=1)
+    if command == ["/nowa"]:
+        yield office_event("Opisz nową sprawę.", office_case=None, office_route=None)
+        return
+    if command == ["/wzor"]:
+        if case_state.get("key"):
+            yield office_event(output={"action": "template", "case": case_state})
+        else:
+            yield office_event("Najpierw opisz sprawę. " + ROUTE_HELP)
+        return
+    if command[:1] == ["/sprawa"]:
+        if len(command) < 2 or command[1] not in CASES:
+            yield office_event(ROUTE_HELP)
+            return
+        original = case_state.get("description", "") if not case_state.get("key") else ""
+        yield office_event(output={"action": "route", "message": original, "key": command[1]})
+    elif not message:
+        yield office_event("Opisz sprawę i podaj informacje, które ma zawierać dokument.")
+    elif not case_state.get("key") or case_state.get("complete"):
+        yield office_event(output={"action": "route", "message": message})
+    else:
+        yield office_event(output={"action": "collect", "message": message})
+
+
+@node(name="office_collect")
+async def collect_fields(ctx: Context, node_input: dict) -> AsyncGenerator[Event, None]:
+    case_state = ctx.state["office_case"]
+    key, original = case_state["key"], case_state["description"]
+    values = dict(case_state["values"])
+    fields = [field for field in CASES[key]["fields"] if field["key"] not in values]
+    message = node_input["message"]
+    if not original:
+        original = message
+    else:
+        pending = fields.pop(0)
+        if not valid(pending, message):
+            yield office_event(pending["question"])
+            return
+        values[pending["key"]] = message
+    current = {"key": key, "description": original, "values": values}
+    if fields:
+        yield office_event(fields[0]["question"], office_case=current)
+        return
+    current["ready"] = True
+    yield office_event(output=current, **{"temp:office_case": current})
+
+
+class DraftOfficeDescription(BaseAgent):
     mode: str
     writer: LlmAgent | None = None
 
     async def _run_async_impl(self, ctx: InvocationContext) -> AsyncGenerator[Event, None]:
-        parts = ctx.user_content.parts if ctx.user_content else None
-        message = "\n".join(part.text for part in parts or [] if part.text).strip()
-        case_state = ctx.session.state.get("office_case") or {}
-        command = message.casefold().split(maxsplit=1)
-        if command == ["/nowa"]:
-            yield make_event(ctx, self.name, "Opisz nową sprawę.", office_case=None, office_route=None)
-            return
-        if command == ["/wzor"]:
-            key = case_state.get("key")
-            if key:
-                filename = f"wzor-{key}.docx"
-                event = make_event(ctx, self.name, f"Pusty wzór do pobrania: {filename}.")
-                await add_docx(ctx, event, filename, render_case(CASES[key]))
-                yield event
-            else:
-                yield make_event(ctx, self.name, "Najpierw opisz sprawę. " + ROUTE_HELP)
-            return
-
-        if command[:1] == ["/sprawa"]:
-            if len(command) < 2 or command[1] not in CASES:
-                yield make_event(ctx, self.name, ROUTE_HELP)
-                return
-            key, routing = command[1], {"source": "manual"}
-            original = case_state.get("description", "") if not case_state.get("key") else ""
-        elif not message:
-            yield make_event(ctx, self.name, "Opisz sprawę i podaj informacje, które ma zawierać dokument.")
-            return
-        elif not case_state.get("key") or case_state.get("complete"):
-            original = message
-            try:
-                key, routing = await route_case(original, self.mode)
-            except (httpx.HTTPError, KeyError, TypeError, ValueError):
-                key, routing = None, {"source": "basal_unavailable"}
-        else:
-            key, routing, original = case_state["key"], None, case_state["description"]
-
-        if routing:
-            if not key:
-                yield make_event(
-                    ctx, self.name, "Potrzebuję doprecyzowania. " + ROUTE_HELP,
-                    office_case={"description": original}, office_route=routing,
-                )
-                return
-            case = CASES[key]
-            question = case["fields"][0]["question"] if original else "Opisz sprawę."
-            filename = f"wzor-{key}.docx"
-            event = make_event(
-                ctx, self.name,
-                f"{case['title']}. Pusty wzór do pobrania: {filename}.\n\n{question}",
-                office_case={"key": key, "description": original, "values": {}}, office_route=routing,
-            )
-            await add_docx(ctx, event, filename, render_case(case))
-            yield event
-            return
-
-        case = CASES[key]
-        values = dict(case_state["values"])
-        fields = [field for field in case["fields"] if field["key"] not in values]
-        if not original:
-            original = message
-        else:
-            pending = fields.pop(0)
-            if not valid(pending, message):
-                yield make_event(ctx, self.name, pending["question"])
-                return
-            values[pending["key"]] = message
-        current = {"key": key, "description": original, "values": values}
-        if fields:
-            yield make_event(ctx, self.name, fields[0]["question"], office_case=current)
-            return
-
+        original = ctx.session.state["temp:office_case"]["description"]
         description, source = original, self.mode
         if self.writer:
             yield make_event(ctx, self.name, **{"temp:office_draft": {"opis": original}})
             try:
                 output = ModelOutput()
                 async for event in run_model(self.writer, ctx, output):
+                    # The workflow handles draft failures by rendering the user's description.
+                    if event.error_code:
+                        metadata = dict(event.custom_metadata or {})
+                        metadata["model_error"] = {"code": event.error_code, "message": event.error_message}
+                        event = event.model_copy(update={
+                            "error_code": None, "error_message": None, "custom_metadata": metadata,
+                        })
                     yield event
                 draft = output.text
                 draft = draft.removesuffix(f"[{self.writer.name}]").strip()
@@ -175,24 +175,90 @@ class OfficeAgent(BaseAgent):
             except Exception:
                 LOGGER.warning("Could not draft the office description with Bielik", exc_info=True)
                 source = "user_description"
+        event = make_event(ctx, self.name, office_draft_source=source)
+        event.output = {"description": description, "source": source}
+        yield event
+
+
+@node(name="office_document")
+async def create_case_document(ctx: Context, node_input: dict) -> AsyncGenerator[Event, None]:
+    if node_input.get("action") == "template":
+        current = node_input["case"]
+        key, case = current["key"], CASES[current["key"]]
+        filename = f"wzor-{key}.docx"
+        state = {}
+        if "routing" in node_input:
+            question = case["fields"][0]["question"] if current["description"] else "Opisz sprawę."
+            text = f"{case['title']}. Pusty wzór do pobrania: {filename}.\n\n{question}"
+            state = {"office_case": current, "office_route": node_input["routing"]}
+        else:
+            text = f"Pusty wzór do pobrania: {filename}."
+        event = office_event(text, **state)
+        data = render_case(case)
+    else:
+        current = ctx.state["temp:office_case"]
+        key, source = current["key"], node_input["source"]
         filename = f"szkic-{key}.docx"
-        event = make_event(
-            ctx, self.name,
+        event = office_event(
             f"Szkic do pobrania: {filename}." + (
                 " Szkic zawiera opis w brzmieniu podanym przez użytkownika." if source == "user_description" else ""
             ),
             office_case={**current, "complete": True}, office_draft_source=source,
         )
-        await add_docx(ctx, event, filename, render_case(case, values=values, description=description))
-        yield event
+        data = render_case(CASES[key], values=current["values"], description=node_input["description"])
+    await add_docx(ctx.get_invocation_context(), event, filename, data)
+    yield event
 
 
-def build_agent() -> OfficeAgent:
+def build_agent() -> Workflow:
     mode = model_mode()
     writer = bielik_agent("office_description", instruction, max_tokens=256) if mode == "local" else None
-    return OfficeAgent(
-        name="office", description="Asystent urzędowy", mode=mode, writer=writer,
+    draft = DraftOfficeDescription(
+        name="office_draft", mode=mode, writer=writer,
         sub_agents=[writer] if writer else [],
+    )
+
+    @node(name="office_route")
+    async def classify_case(ctx: Context, node_input: dict) -> AsyncGenerator[Event, None]:
+        original = node_input["message"]
+        if node_input.get("key"):
+            key, routing = node_input["key"], {"source": "manual"}
+        else:
+            try:
+                key, routing = await route_case(original, mode)
+            except (httpx.HTTPError, KeyError, TypeError, ValueError):
+                key, routing = None, {"source": "basal_unavailable"}
+        if not key:
+            yield office_event(
+                "Potrzebuję doprecyzowania. " + ROUTE_HELP,
+                office_case={"description": original}, office_route=routing,
+            )
+            return
+        yield office_event(output={
+            "action": "template", "routing": routing,
+            "case": {"key": key, "description": original, "values": {}},
+        })
+
+    @node(name="office_turn", rerun_on_resume=True)
+    async def handle_turn(ctx: Context):
+        turn = await ctx.run_node(read_turn)
+        if turn is None:
+            return
+        if turn["action"] == "template":
+            await ctx.run_node(create_case_document, turn)
+        elif turn["action"] == "route":
+            routed = await ctx.run_node(classify_case, turn)
+            if routed is not None:
+                await ctx.run_node(create_case_document, routed)
+        else:
+            current = await ctx.run_node(collect_fields, turn)
+            if current is not None:
+                description = await ctx.run_node(draft)
+                await ctx.run_node(create_case_document, description)
+
+    return Workflow(
+        name="office", description="Asystent urzędowy",
+        edges=[("START", handle_turn)],
     )
 
 

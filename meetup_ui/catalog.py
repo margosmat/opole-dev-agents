@@ -1,0 +1,60 @@
+from pathlib import Path
+
+from demo_support import load_json
+
+ROOT = Path(__file__).resolve().parents[1]
+SCENARIOS = load_json(ROOT / "complaints/data/scenarios.json")
+CASES = load_json(ROOT / "office/office_cases.json")
+
+WORKFLOWS = {
+    "complaints": {
+        "name": "Reklamacje",
+        "title": "Od zgłoszenia do odpowiedzi",
+        "description": "Ocena sytuacji klienta, reguły sklepu i odpowiedź dopasowana do sprawy.",
+        "placeholder": "Opisz problem z zamówieniem…",
+        "examples": [
+            {"label": label, "text": f"/klient {scenario['customer_id']} {scenario['order_id']} {scenario['message']}"}
+            for label, scenario in zip(
+                ["Pilna przesyłka", "Porysowane etui", "Uszkodzony monitor"], SCENARIOS, strict=True,
+            )
+        ],
+        "nodes": [
+            {"id": "context", "label": "Zamówienie", "kind": "Dane", "detail": "Klient i produkt"},
+            {"id": "decision", "label": "Ocena zgłoszenia", "kind": "Basal", "detail": "Irytacja i pilność"},
+            {"id": "rules", "label": "Wybór reakcji", "kind": "Python", "detail": "Koszt i polityka sklepu"},
+            {"id": "writer", "label": "Odpowiedź", "kind": "Bielik", "detail": "Ton i opis problemu"},
+            {"id": "handoff", "label": "Przekazanie", "kind": "Tool", "detail": "System zewnętrzny · demo"},
+            {"id": "result", "label": "Gotowa wiadomość", "kind": "Wynik", "detail": "Trzy zdania dla klienta"},
+        ],
+        "edges": [["context", "decision"], ["decision", "rules"], ["rules", "writer"], ["writer", "handoff"], ["handoff", "result"]],
+    },
+    "office": {
+        "name": "Urząd",
+        "title": "Sprawa opisana własnymi słowami",
+        "description": "Rozpoznanie sprawy, uzupełnienie danych i dokument gotowy do pobrania.",
+        "placeholder": "Napisz, jaką sprawę chcesz załatwić…",
+        "examples": [{"label": case["title"].split(" ", 1)[1], "text": case["example"]} for case in CASES.values()],
+        "nodes": [
+            {"id": "decision", "label": "Rodzaj sprawy", "kind": "Basal", "detail": "Wybór ścieżki"},
+            {"id": "context", "label": "Dane do wniosku", "kind": "Rozmowa", "detail": "Pytania uzupełniające"},
+            {"id": "writer", "label": "Opis sprawy", "kind": "Bielik", "detail": "Redakcja dokumentu"},
+            {"id": "result", "label": "Dokument", "kind": "Wynik", "detail": "Wzór i szkic DOCX"},
+        ],
+        "edges": [["decision", "context"], ["context", "writer"], ["writer", "result"]],
+    },
+    "jobs": {
+        "name": "Praca w IT",
+        "title": "Oferty pasujące do doświadczenia",
+        "description": "Profil Aleksandry Lis, ważone wymagania i CV dopasowane do wybranej oferty.",
+        "placeholder": "Uruchom wyszukiwanie ofert…",
+        "examples": [{"label": "Znajdź oferty i przygotuj CV", "text": "Szukaj nowych ofert IT i przygotuj CV."}],
+        "nodes": [
+            {"id": "context", "label": "Nowe oferty", "kind": "Dane", "detail": "Zestaw demonstracyjny"},
+            {"id": "decision", "label": "Pokrewne technologie", "kind": "Basal", "detail": "Ocena zbieżności"},
+            {"id": "rules", "label": "Ranking", "kind": "Python", "detail": "Próg 80% i wymogi twarde"},
+            {"id": "writer", "label": "Dobór doświadczenia", "kind": "Bielik", "detail": "Priorytety oferty"},
+            {"id": "result", "label": "Dopasowane CV", "kind": "Wynik", "detail": "Plik DOCX"},
+        ],
+        "edges": [["context", "decision"], ["decision", "rules"], ["rules", "writer"], ["writer", "result"]],
+    },
+}

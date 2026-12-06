@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14191e">
+  <title>Workflow Lab · Opole Dev</title>
+  <link rel="stylesheet" href="/meetup/assets/style.css">
+  <script src="/meetup/assets/app.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/meetup/complaints"><span class="brand-mark">w.</span><span>Workflow Lab<small>OPOLE DEV</small></span></a>
+    <nav aria-label="Workflow">
+      <a data-app="complaints" href="/meetup/complaints">Reklamacje</a>
+      <a data-app="office" href="/meetup/office">Urząd</a>
+      <a data-app="jobs" href="/meetup/jobs">Praca w IT</a>
+    </nav>
+    <a class="adk-link" href="/dev-ui/" target="_blank" rel="noopener">ADK Dev UI</a>
+  </header>
+  <main class="workspace">
+    <section class="workbench" aria-label="Rozmowa i graf workflow">
+      <div class="page-heading">
+        <div class="eyebrow"><span class="accent-line"></span><span id="workflow-name">Workflow</span></div>
+        <h1 id="title">Ładowanie workflow…</h1>
+        <p id="description"></p>
+      </div>
+      <section class="flow-panel" aria-labelledby="flow-title">
+        <div class="section-heading"><h2 id="flow-title">Przepływ</h2><span id="mode" class="mode-tag"></span></div>
+        <div id="graph" class="graph" aria-label="Graf kroków"></div>
+        <div class="graph-footer"><span><i class="legend-dot"></i> Gotowy krok</span><span><i class="legend-dot active"></i> W trakcie</span><span id="graph-note">Wybierz przykład, aby rozpocząć.</span></div>
+      </section>
+      <section class="conversation-panel" aria-labelledby="conversation-title">
+        <div class="section-heading conversation-heading">
+          <h2 id="conversation-title">Rozmowa</h2>
+          <button id="new-session" class="text-button" type="button">Nowa sesja <span>＋</span></button>
+        </div>
+        <div id="messages" class="messages" role="log" aria-label="Historia rozmowy" aria-live="polite"></div>
+        <div id="results" class="results"></div>
+        <div id="error" class="error-banner" role="alert" hidden></div>
+        <form id="composer">
+          <div class="input-box">
+            <label class="sr-only" for="message">Twoja wiadomość</label>
+            <textarea id="message" rows="2" placeholder="Opisz swoją sprawę…" required></textarea>
+            <button id="send" class="send-button" type="submit" disabled><span>Wyślij</span></button>
+          </div>
+          <div id="examples" class="examples" aria-label="Przykładowe odpowiedzi"></div>
+          <div class="composer-hint"><span>Enter wysyła · Shift + Enter dodaje wiersz</span><span id="session-label">Nowa sesja</span></div>
+        </form>
+      </section>
+    </section>
+    <aside class="execution-panel" aria-label="Wykonanie workflow na żywo">
+      <div class="execution-heading"><div><span class="eyebrow">INSPEKTOR</span><h2>Wykonanie na żywo</h2></div><span id="run-status" class="run-status"><i></i>Oczekuje</span></div>
+      <div class="metrics" aria-live="polite">
+        <div><span>Tokeny wejściowe</span><strong id="input-tokens">—</strong></div>
+        <div><span>Tokeny wyjściowe</span><strong id="output-tokens">—</strong></div>
+        <div><span>Czas przebiegu</span><strong id="duration">—</strong></div>
+      </div>
+      <div class="inspector-tabs" role="tablist" aria-label="Dane wykonania">
+        <button role="tab" aria-selected="true" data-view="trace">Ślady <span id="trace-count">0</span></button>
+        <button role="tab" aria-selected="false" data-view="events">Zdarzenia <span id="event-count">0</span></button>
+        <button role="tab" aria-selected="false" data-view="state">Stan sesji</button>
+      </div>
+      <div id="inspector" class="inspector-body" role="tabpanel"></div>
+      <footer class="inspector-footer"><span id="connection">ADK · łączenie</span><span>LOKALNY RUNTIME</span></footer>
+    </aside>
+  </main>
+</body>
+</html>

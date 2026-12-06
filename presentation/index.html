@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1a0925">
+  <title>Workflow agentowe · Opole Dev Agents</title>
+  <link rel="stylesheet" href="style.css?v=c5d9cd9fb896">
+  <script src="presenter.js?v=553903060859" defer></script>
+</head>
+<body>
+<main id="deck" aria-label="Prezentacja: workflow agentowe">
+
+<section class="slide cover active" data-title="Workflow agentowe" aria-label="Slajd 1">
+  <div class="eyebrow">OPOLE DEV AGENTS <span>MEETUP DLA DEWELOPERÓW</span></div>
+  <h1>Workflow<br><em>agentowe</em></h1>
+  <p class="cover-subtitle">z użyciem modeli decyzyjnych i LLM</p>
+  <div class="cover-bottom"><span>Python, Bielik, Basal i Google ADK</span><span>13 slajdów / 3 działające workflow</span></div>
+  <aside class="notes"><p>Prezentacja wyjaśnia mechanikę workflow i cykl ReAct, a następnie przedstawia modele i frameworki. Prosty agent w Pythonie poprzedza omówienie abstrakcji, porównanie frameworków i trzy demonstracje z repo. Tytuł i nazwa eventu są robocze i odpowiadają opisowi w README. Dane prelegenta można zmienić w presenter.json.</p></aside>
+</section>
+
+<section class="slide" data-title="Po co używać workflow agentowego?" aria-label="Slajd 2" hidden>
+  <header><span class="eyebrow">01 / KORZYŚCI</span><h2>Po co używać workflow agentowego?</h2></header>
+  <p class="lead">Workflow agentowy pomaga automatyzować zadania,<br>w których dane, kolejne kroki lub wynik wymagają oceny.</p>
+  <div class="workflow-examples">
+    <div><h3>Model interpretuje treść</h3><p>Proces może pracować na tekście<br>i dokumentach o różnej strukturze.</p><p class="example"><span>PRZYKŁAD</span>System wyciąga daty i kwoty<br>z wiadomości.</p></div>
+    <div><h3>Proces reaguje na wyniki</h3><p>Kolejny krok może zależeć od tego,<br>co zwróciło narzędzie.</p><p class="example"><span>PRZYKŁAD</span>Agent uzupełnia brakujące dane<br>przez dodatkowe wyszukanie.</p></div>
+    <div><h3>Workflow kontroluje wynik</h3><p>Etapy pozwalają sprawdzać wynik<br>i poprawiać wykryte błędy.</p><p class="example"><span>PRZYKŁAD</span>System sprawdza wymagane pola<br>i ponawia tylko błędny krok.</p></div>
+  </div>
+  <div class="takeaway">Workflow łączy elastyczne decyzje modelu z kontrolą wykonania w kodzie.</div>
+  <aside class="notes"><p>Model może interpretować swobodny tekst i dokumenty o zmiennej strukturze. OpenAI wskazuje nieuporządkowane dane oraz decyzje zależne od kontekstu jako przesłanki do rozważenia agenta. W przykładzie model odczytuje daty i kwoty z wiadomości, a kod może sprawdzić format wyodrębnionych pól.</p><p>Wynik narzędzia może określać następny krok. Agent może wyszukać dodatkowe informacje, gdy dotychczasowe dane są niepełne. Anthropic opisuje agentów, którzy korzystają z informacji zwrotnej ze środowiska, oraz workflow z oceną i poprawianiem wyniku. Walidator może wskazać brakujące pola, a proces ponowić odpowiedni etap. Takie zachowanie wymaga zaprojektowania kontroli i warunków zakończenia.</p><p>Przykłady na slajdzie ilustrują ogólne mechanizmy. Wybór architektury powinien wynikać z pomiaru jakości, kosztu i czasu wykonania. Anthropic zaleca zwiększać złożoność wtedy, gdy daje ona mierzalną poprawę.</p><p>Źródła: <a href="https://www.anthropic.com/research/building-effective-agents">Anthropic: Building effective agents</a> (prompt chaining, evaluator-optimizer, agents), <a href="https://openai.com/business/guides-and-resources/a-practical-guide-to-building-ai-agents/">OpenAI: A practical guide to building agents</a> (When should you build an agent?). Dostęp: 7 grudnia 2026.</p></aside>
+</section>
+
+<section class="slide diagram-slide" data-title="Cykl ReAct" aria-label="Slajd 3" hidden>
+  <header><span class="eyebrow">02 / MECHANIKA AGENTA</span><h2>Cykl ReAct</h2><p>Agent wybiera narzędzie, odczytuje wynik i ponawia decyzję, aż zwróci odpowiedź.</p></header>
+  <div class="diagram" data-diagram="react"></div>
+  <div class="diagram-bottom"><p><strong>Model</strong> wybiera kolejny krok na podstawie<br>zadania i historii wiadomości.</p><p><strong>Kod</strong> wykonuje narzędzie i dołącza wynik<br>do historii. Limit kroków ogranicza pętlę.</p></div>
+  <aside class="notes"><p>Nazwa ReAct łączy słowa Reason i Act. Oryginalna praca przeplata rozumowanie, akcje i obserwacje. Model analizuje zadanie i dotychczasowe wyniki, po czym wybiera narzędzie lub zwraca odpowiedź końcową. Kod wykonuje narzędzie i dodaje obserwację do historii przed następnym wywołaniem modelu. Diagram pokazuje przepływ sterowania. Implementacja w repo ogranicza liczbę kroków i korzysta z listy dozwolonych narzędzi.</p><p>Źródło: <a href="https://arxiv.org/abs/2210.03629">Yao i in., ReAct: Synergizing Reasoning and Acting in Language Models</a>.</p></aside>
+</section>
+
+<section class="slide model-slide" data-title="Bielik 11B v3.2" aria-label="Slajd 4" hidden>
+  <header><span class="eyebrow">03 / MODEL GENERATYWNY</span><h2>Bielik 11B v3.2</h2></header>
+  <div class="model-copy"><p class="lead">SpeakLeash i ACK Cyfronet AGH<br>rozwijają polski model Bielik.</p>
+    <ul class="editorial-list"><li>Bielik ma 11 miliardów parametrów<br>i korzysta z licencji Apache 2.0.</li><li>Model obsługuje narzędzia i rozumowanie.</li><li>W demo Bielik pisze odpowiedzi i opisy<br>oraz wybiera treści do CV.</li></ul>
+    <p class="mono command">Ollama uruchamia GGUF Q4_K_M.</p>
+  </div>
+  <div class="model-version" aria-hidden="true">3.2<span>BIELIK / 11B</span></div>
+  <aside class="notes"><p>Demo korzysta z modelu Bielik 11B v3.2. Karta modelu opisuje rozwój wykonywania instrukcji, narzędzi i rozumowania. W repo uruchamiamy oficjalny GGUF Q4_K_M przez Ollama. Parser runtime przetwarza natywne wywołania narzędzi. Przykład ReAct na slajdzie 7 obsługuje akcje przez własny kontrakt JSON.</p><p>Źródła: <a href="https://huggingface.co/speakleash/Bielik-11B-v3.2-Instruct">karta modelu</a>, <a href="https://huggingface.co/speakleash/Bielik-11B-v3.2-Instruct-GGUF">oficjalny GGUF</a>. Model zweryfikowano 4.12.2026. Repo używa identyfikatora hf.co/speakleash/Bielik-11B-v3.2-Instruct-GGUF:Q4_K_M.</p></aside>
+</section>
+
+<section class="slide model-slide" data-title="Basal i modele decyzyjne" aria-label="Slajd 5" hidden>
+  <header><span class="eyebrow">04 / MODEL DECYZYJNY</span><h2>Basal i modele decyzyjne</h2></header>
+  <p class="lead">Basal wybiera odpowiedź z podanych opcji<br>i zwraca ich prawdopodobieństwa.</p>
+  <div class="basal-layout">
+    <div class="decision-types"><div><code>choice</code><span>Jakiej sprawy dotyczy wiadomość?</span></div><div><code>noul</code><span>Czy kompetencje są pokrewne?</span></div><div><code>score</code><span>Jak pilna jest reklamacja?</span></div></div>
+    <div class="basal-fact"><strong>3.0 <em>mini</em></strong><p>Model ma 4,5B parametrów i bazuje<br>na Bieliku 4.5B v3.0.<br>W demo uruchamiamy go przez MLX.</p><p class="small">Basal 3.0 i Basal Omni 2.0<br>zadebiutowały 3 grudnia 2026.</p></div>
+  </div>
+  <div class="takeaway">Model ocenia sygnały. Python liczy kwoty, sprawdza progi i stosuje politykę.</div>
+  <aside class="notes"><p>Remigiusz Kinas opracowuje Basala. Nowe rodziny zadebiutowały 3.12.2026. Demo używa Basala 3.0 mini opartego na Bieliku i dostępnego w lokalnym wariancie MLX. Basal Omni 2.0 rozwija linię opartą na Gemma 4. Model zwraca typowane decyzje i prawdopodobieństwa. Kalibracja wyniku pewności wymaga sprawdzenia na danych konkretnego procesu.</p><p>Źródła: <a href="https://basal.si5.pl/en/blog/basal-3-0-modele/">wydanie nowych modeli</a>, <a href="https://huggingface.co/Remek/basal-3.0-mini">karta mini</a>, <a href="https://huggingface.co/Remek/basal-3.0-mini-MLX-8bit">wariant MLX</a>. Demo korzysta z silnika basal-engine 3.0.3. Backend MLX wymaga flagi --mlx-forward metal.</p></aside>
+</section>
+
+<section class="slide frameworks" data-title="Frameworki do workflow agentowych" aria-label="Slajd 6" hidden>
+  <header><span class="eyebrow">05 / EKOSYSTEM</span><h2>Frameworki do workflow agentowych</h2></header>
+  <div class="primary-frameworks">
+    <div><img src="assets/logos/langchain.png" alt="Logo LangChain" width="84" height="84"><h3>Ekosystem LangChain</h3><p>LangChain udostępnia agentów.<br>LangGraph steruje przepływem.<br>LangSmith wspiera ocenę wyników.</p></div>
+    <div><img src="assets/logos/google.png" alt="Logo Google" width="84" height="84"><h3>Google ADK 2.0</h3><p>Workflow łączy agentów i funkcje.<br>Graf określa kolejność wykonania.<br>ADK Web pokazuje przebieg pracy.</p></div>
+    <div class="secondary-framework"><img src="assets/logos/n8n.jpg" alt="Logo n8n" width="64" height="64"><small>CIEKAWOSTKA NO-CODE</small><h3>n8n</h3><p>n8n łączy integracje<br>z krokami AI.</p></div>
+  </div>
+  <button id="framework-toggle" class="reveal-button" aria-expanded="false" aria-controls="framework-cloud">+ Pokaż pozostałe frameworki</button>
+  <div id="framework-cloud" class="framework-cloud" hidden>
+    <div><img src="assets/logos/crewai.png" alt="Logo CrewAI"><span>CrewAI</span></div>
+    <div><img src="assets/logos/llamaindex.png" alt="Logo LlamaIndex"><span>LlamaIndex</span></div>
+    <div><img src="assets/logos/microsoft.png" alt="Logo Microsoft"><span>Agent Framework</span></div>
+    <div><img src="assets/logos/openai.png" alt="Logo OpenAI"><span>Agents SDK</span></div>
+    <div><img src="assets/logos/pydantic.png" alt="Logo Pydantic"><span>Pydantic AI</span></div>
+    <div><img src="assets/logos/agno.png" alt="Logo Agno"><span>Agno</span></div>
+    <div><img src="assets/logos/huggingface.png" alt="Logo Hugging Face"><span>smolagents</span></div>
+    <div><img src="assets/logos/mastra.png" alt="Logo Mastra"><span>Mastra</span></div>
+    <div><img src="assets/logos/haystack.png" alt="Logo deepset"><span>Haystack</span></div>
+    <div><img src="assets/logos/strands.png" alt="Logo Strands Agents"><span>Strands Agents</span></div>
+  </div>
+  <aside class="notes"><p>Slajd przedstawia ekosystem LangChain, Google ADK oraz n8n jako ciekawostkę no-code/low-code. Przycisk odsłania dodatkowe projekty dostępne na rynku. LangChain udostępnia agentów i integracje, LangGraph obsługuje przepływ i stan, a LangSmith pomaga obserwować wywołania i oceniać wyniki. W ADK 2.0 Workflow łączy agentów, narzędzia i funkcje w graf wykonania. Logotypy pochodzą z oficjalnych profili organizacji na GitHubie. Microsoft Agent Framework wykorzystuje logo Microsoft, a Agents SDK wykorzystuje logo OpenAI.</p><p>Źródła: <a href="https://docs.langchain.com/oss/python/langchain/overview">LangChain</a>, <a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph</a>, <a href="https://adk.dev/graphs/">grafy ADK</a>, <a href="https://docs.n8n.io/advanced-ai/">n8n</a>. Plik assets/SOURCES.json zawiera linki do dodatkowych projektów i źródła logotypów.</p></aside>
+</section>
+
+<section class="slide react-slide" data-title="Prosty agent w Pythonie" aria-label="Slajd 7" hidden>
+  <header><span class="eyebrow">06 / IMPLEMENTACJA AGENTA</span><h2>Prosty agent w Pythonie</h2></header>
+  <div class="react-layout"><div class="react-explanation"><p class="react-intro">Pętla w Pythonie łączy model<br>z narzędziami i historią<br>wiadomości.</p><p class="react-detail">Model zwraca akcję w JSON.<br>Kod wykonuje narzędzie<br>i przekazuje wynik do<br>kolejnego wywołania modelu.</p><p class="mono command">python -m react_demo<br>python -m react_demo --mode local</p><p class="small">Pełny przykład zawiera adapter<br>Ollama, walidację i limit kroków.</p></div>
+  <div class="code-column"><div class="code-label">RDZEŃ PĘTLI · WERSJA SKRÓCONA</div><pre><code><span class="kw">def</span> run_agent(task, model, tools, max_steps=6):
+    messages = [system_prompt,
+                {"role": "user", "content": task}]
+    <span class="kw">for</span> _ <span class="kw">in</span> range(max_steps):
+        step = model(messages)
+        <span class="kw">if</span> step["action"] == "finish":
+            <span class="kw">return</span> step["answer"]
+        messages.append({
+            "role": "assistant",
+            "content": json.dumps(step)})
+        result = tools[step["action"]](**step["args"])
+        messages.append({
+            "role": "user",
+            "content": "Observation: " + json.dumps(result)})
+    <span class="kw">raise</span> RuntimeError("Limit kroków")</code></pre><p class="small">Plik <a href="../react_demo/core.py">react_demo/core.py</a> zawiera pełny przykład.</p></div></div>
+  <aside class="notes"><p>Kod implementuje cykl ze slajdu 3. Pętla przechowuje wiadomości, pyta model o kolejną akcję i uruchamia wskazane narzędzie. Akcja finish kończy pracę. Kod na slajdzie skraca obsługę błędów i walidację, a system_prompt oznacza wiadomość systemową. Repo zawiera kompletną wersję z listą dozwolonych narzędzi, limitami i adapterem Ollama. Model przekazuje akcje przez kontrakt JSON. Ten rdzeń można rozszerzyć o mechanizmy dopasowane do wymagań aplikacji.</p><p>Komenda python -m react_demo odtwarza przygotowany scenariusz. Flaga --mode local uruchamia rzeczywiste wywołania Bielika. Narzędzie odczytuje syntetyczne dane zamówień. Przykład demonstruje mechanikę pętli. System produkcyjny potrzebuje uwierzytelniania klientów, autoryzacji narzędzi, trwałego stanu i obsługi awarii.</p><p>Źródło: <a href="https://arxiv.org/abs/2210.03629">Yao i in., ReAct: Synergizing Reasoning and Acting in Language Models</a>.</p></aside>
+</section>
+
+<section class="slide" data-title="Abstrakcje we frameworkach agentowych" aria-label="Slajd 8" hidden>
+  <header><span class="eyebrow">07 / ELEMENTY FRAMEWORKA</span><h2>Abstrakcje we frameworkach agentowych</h2></header>
+  <div class="abstractions"><div><span>01</span><h3>Model i wiadomości</h3><p>Adapter ujednolica wywołania LLM<br>i format wiadomości.</p></div><div><span>02</span><h3>Narzędzia</h3><p>Schemat opisuje argumenty,<br>a funkcja wykonuje operację.</p></div><div><span>03</span><h3>Stan i pamięć</h3><p>Sesja przechowuje stan procesu.<br>Pamięć zachowuje dane na później.</p></div><div><span>04</span><h3>Orkiestracja</h3><p>Graf wyznacza przebieg procesu.<br>Kod może sterować wykonaniem.</p></div><div><span>05</span><h3>Runtime</h3><p>Runtime wykonuje kolejne kroki<br>i obsługuje błędy oraz limity.</p></div><div><span>06</span><h3>Obserwacja i ocena</h3><p>Ślady pokazują przebieg wywołań.<br>Ewaluacje mierzą jakość wyników.</p></div></div>
+  <div class="takeaway">Framework obsługuje wykonanie procesu. Aplikacja definiuje reguły domenowe.</div>
+  <aside class="notes"><p>Historia wiadomości, stan biznesowy i trwała pamięć pełnią osobne funkcje. W ADK 2.0 Workflow łączy agentów i funkcje w grafie. Krawędzie określają kolejność oraz rozgałęzienia. Dynamiczny workflow może sterować wykonaniem w kodzie przez ctx.run_node. Repo pokazuje wywołania LlmAgent, narzędzia FunctionTool, session.state, zdarzenia Event, artefakty DOCX i ślady OpenTelemetry. Poszczególne frameworki udostępniają te mechanizmy we własnych API i usługach.</p><p>Źródła: <a href="https://adk.dev/graphs/">grafy ADK</a>, <a href="https://adk.dev/graphs/dynamic/">dynamiczne workflow ADK</a>, <a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph</a>. Plik demo_support.py i katalogi complaints, office oraz jobs pokazują zastosowania tych mechanizmów.</p></aside>
+</section>
+
+<section class="slide comparison" data-title="LangChain / LangGraph a Google ADK" aria-label="Slajd 9" hidden>
+  <header><span class="eyebrow">08 / WYBÓR NARZĘDZI</span><h2>LangChain / LangGraph a Google ADK</h2></header>
+  <table><caption class="sr-only">Porównanie ekosystemu LangChain i Google ADK</caption><thead><tr><th>Obszar</th><th>LangChain + LangGraph</th><th>Google ADK</th></tr></thead><tbody>
+  <tr><th>Główna abstrakcja</th><td>LangGraph łączy węzły we wspólny graf.</td><td>Workflow łączy agentów i funkcje.</td></tr>
+  <tr><th>Sterowanie procesem</th><td>Graf obsługuje routing i podgrafy.</td><td>Graf obsługuje rozgałęzienia i pętle.</td></tr>
+  <tr><th>Stan i wznowienie</th><td>Checkpointer zapisuje stan grafu.</td><td>Runtime obsługuje wznawianie workflow.</td></tr>
+  <tr><th>Modele lokalne</th><td>Integracje łączą agenta z Ollamą.</td><td>LiteLLM łączy demo z Ollamą.</td></tr>
+  <tr><th>Praca deweloperska</th><td>LangSmith udostępnia ślady i ewaluację.</td><td>ADK Web pokazuje wykonanie i zdarzenia.</td></tr>
+  </tbody></table>
+  <div class="comparison-choice"><p><strong>Oba rozwiązania</strong> pozwalają jawnie opisać przepływ.<br>Wybór zależy od integracji i usług zespołu.</p><p><strong>ADK zaleca Workflow.</strong> Klasy SequentialAgent,<br>ParallelAgent i LoopAgent są przestarzałe.</p></div>
+  <aside class="notes"><p>Slajd porównuje ekosystem LangChain i LangGraph z Google ADK. LangChain udostępnia integracje i agentów, a LangGraph obsługuje graf oraz jego stan. ADK 2.0 wprowadza Workflow jako graf wykonania agentów, narzędzi i funkcji. Graf pozwala definiować rozgałęzienia, pętle i równoległe ścieżki. Dynamiczne workflow sterują wykonaniem w kodzie. Aktualna dokumentacja oznacza SequentialAgent, ParallelAgent i LoopAgent jako deprecated oraz zaleca Workflow. Zainstalowana w repo wersja google-adk 2.15.0 potwierdza tę deprecjację. Te klasy pozostają dostępne do czasu ich usunięcia w przyszłej wersji. Trwałość stanu i wznowienie zależą od konfiguracji runtime oraz usług przechowywania danych.</p><p>Źródła: <a href="https://docs.langchain.com/oss/python/langchain/overview">LangChain</a>, <a href="https://docs.langchain.com/oss/python/langgraph/overview">LangGraph</a>, <a href="https://adk.dev/graphs/">grafy ADK</a>, <a href="https://adk.dev/graphs/dynamic/">dynamiczne workflow ADK</a>, <a href="https://adk.dev/agents/workflow-agents/">deprecjacja klas workflow agentów</a>. Dokumentację i lokalne API sprawdzono 6.12.2026.</p></aside>
+</section>
+
+<section class="slide diagram-slide" data-title="Workflow 1: reklamacje" aria-label="Slajd 10" hidden>
+  <header><span class="eyebrow">09 / DEMO · COMPLAINTS</span><h2>Obsługa reklamacji</h2><p>„Przesyłka nie dotarła. Klawiatura jest mi potrzebna jutro.”</p></header>
+  <div class="diagram" data-diagram="complaints"></div>
+  <div class="diagram-bottom"><p><strong>Basal</strong> ocenia osobno irytację i pilność.<br><strong>Python</strong> wylicza koszt i wybiera regułę.</p><p><strong>Bielik</strong> tworzy trzy zdania odpowiedzi.<br><strong>Narzędzie</strong> zapisuje fikcyjne zgłoszenie.</p></div>
+  <aside class="notes"><p>Pliki complaints/agent.py, decisions.py, tools.py i complaint_policy.json implementują ten proces. Użytkownik wybiera klienta i zamówienie. Workflow dopytuje o brakujące dane. Basal otrzymuje dwa pytania score w jednym żądaniu. Python liczy ekspozycję w groszach z ceny wskazanego produktu i wybiera flagę. Niska pewność prowadzi do weryfikacji. Bielik tworzy dokładnie trzy zdania. Python waliduje odpowiedź i w razie potrzeby stosuje szablon. FunctionTool forward_complaint zapisuje fikcyjne przekazanie do lokalnego pliku .adk/complaints/handoffs.jsonl.</p><p>Demonstrację uruchamia wiadomość „/klient K-001 Z-1001 Dzień dobry, przesyłka jeszcze nie dotarła. Klawiatura jest mi potrzebna jutro rano do pracy.” Inspektor pokazuje flagę, numer DEMO i ślad wywołania narzędzia.</p></aside>
+</section>
+
+<section class="slide diagram-slide" data-title="Workflow 2: asystent urzędowy" aria-label="Slajd 11" hidden>
+  <header><span class="eyebrow">10 / DEMO · OFFICE</span><h2>Asystent urzędowy</h2><p>„Chcę się dowiedzieć, ile miasto wydało na remont rynku.”</p></header>
+  <div class="diagram" data-diagram="office"></div>
+  <div class="diagram-bottom"><p><strong>Basal</strong> wybiera rodzaj sprawy.<br>Workflow dopytuje przy niskiej pewności.</p><p><strong>Sesja</strong> przechowuje odpowiedzi z kolejnych tur.<br>Użytkownik pobiera wzór i gotowy szkic DOCX.</p></div>
+  <aside class="notes"><p>Pliki office/agent.py i office_cases.json implementują ten proces. Workflow uruchamia dynamiczny koordynator office_turn. Koordynator dobiera węzły office_input, office_route, office_collect, office_draft i office_document przez ctx.run_node(). Pytanie kończy bieżącą turę, a stan sesji przechowuje sprawę do kolejnej wiadomości. Wyjścia węzłów przenoszą dane pomiędzy etapami jednej tury.</p><p>Basal wybiera spośród trzech spraw i opcji inna. Python akceptuje wybór, gdy najwyższe prawdopodobieństwo wynosi co najmniej 0.6 i przewyższa drugą opcję o co najmniej 0.15. Przy niskiej pewności użytkownik doprecyzowuje sprawę lub wybiera ją poleceniem /sprawa. Po wyborze workflow udostępnia pusty wzór i zbiera pola po jednym na turę. Python waliduje wartości, a Bielik redaguje opis z podanych faktów. Użytkownik otrzymuje szkic demonstracyjny po zapisaniu dokumentu. Inspektor pokazuje osobno zbieranie pól, redakcję i tworzenie pliku.</p><p>Demonstrację rozpoczyna pytanie o remont rynku. Użytkownik podaje następnie „rok 2025” oraz „anna@example.com”. Interfejs udostępnia pusty wzór i uzupełniony szkic.</p><p>Źródło API: <a href="https://adk.dev/graphs/dynamic/">dynamiczne workflow ADK</a>.</p></aside>
+</section>
+
+<section class="slide diagram-slide" data-title="Workflow 3: oferty pracy i CV" aria-label="Slajd 12" hidden>
+  <header><span class="eyebrow">11 / DEMO · JOBS</span><h2>Dopasowanie ofert pracy i CV</h2><p>Workflow łączy kroki ScanOffers, RankOffers i TailorCv.</p></header>
+  <div class="diagram" data-diagram="jobs"></div>
+  <div class="diagram-bottom"><p><strong>Python</strong> sprawdza wymagania i próg ≥ 80%.<br><strong>Basal</strong> ocenia niejednoznaczne pary technologii.</p><p><strong>Bielik</strong> odczytuje wymagania z ofert live<br>i dobiera potwierdzone treści do CV.</p></div>
+  <aside class="notes"><p>Pliki jobs/agent.py, matching.py i sources.py implementują ten proces. Workflow uruchamia kolejno kroki ScanOffers, RankOffers i TailorCv. Jedna krawędź grafu łączy START z trzema krokami w tej kolejności. Kroki przekazują wyniki przez stan sesji, a zdarzenia publikują postęp w interfejsie i artefakt CV. CLI i interfejs webowy uruchamiają ten sam graf.</p><p>ScanOffers pobiera przygotowane oferty lub dane z Remotive i pomija znane identyfikatory. RankOffers używa gotowych wymagań ze scenariusza albo ekstrakcji Bielikiem z cytatami z ofert live. Python sprawdza lokalizację i wymagania twarde. Basal odpowiada na pytania noul o wybrane niejednoznaczne pary technologii. Python wylicza ważone dopasowanie i ranking. Jeżeli kwalifikują się oferty, TailorCv wybiera najlepszą, a Bielik wskazuje ID istniejących dowodów kandydata. Python waliduje ID i renderuje DOCX. Jeżeli żadna oferta nie spełnia warunków, workflow zwraca ranking z powodami odrzucenia.</p><p>Komenda uv run --locked python -m jobs --replay uruchamia przygotowany scenariusz. Oferty z wynikiem 82% i 80% spełniają warunki. Oferty z wynikiem 79% i 73% pozostają poniżej progu. Wymaganie twarde wyklucza ofertę z wynikiem 88%. Tryb fixture korzysta z przygotowanych decyzji i treści.</p><p>Źródło API: <a href="https://adk.dev/graphs/">Workflow i graf wykonania</a>.</p></aside>
+</section>
+
+<section class="slide closing" data-title="Dziękuję i kontakt" aria-label="Slajd 13" hidden>
+  <div class="eyebrow">OPOLE DEV AGENTS <span>PYTANIA I DYSKUSJA</span></div>
+  <h2>Dziękuję za uwagę.<br><em>Zapraszam do pytań.</em></h2>
+  <div class="presenter"><strong data-presenter="name">Imię i nazwisko</strong><p data-presenter="role">Rola / firma</p><div data-presenter="links" class="presenter-links"><span>LinkedIn / strona / kontakt</span></div></div>
+  <a class="repository" href="https://github.com/margosmat/opole-dev-agents" target="_blank" rel="noopener">Kod i demonstracje<br><strong>github.com/margosmat/opole-dev-agents ↗</strong></a>
+  <aside class="notes"><p>Plik presenter.json przechowuje dane prelegenta. Można je również uzupełnić bezpośrednio w HTML. Ostatni slajd kończy prezentację i zaprasza uczestników do pytań. Repozytorium https://github.com/margosmat/opole-dev-agents zawiera kod demonstracji.</p></aside>
+</section>
+
+<div id="slide-footer" aria-hidden="true"><span>WORKFLOW AGENTOWE</span><span id="slide-number">01 / 13</span></div>
+</main>
+<nav id="controls" aria-label="Sterowanie prezentacją"><button id="previous" aria-label="Poprzedni slajd">←</button><select id="slide-select" aria-label="Przejdź do slajdu"></select><button id="next" aria-label="Następny slajd">→</button><span class="control-divider"></span><button id="notes-toggle" aria-pressed="false" title="Notatki i źródła (N)">Notatki <kbd>N</kbd></button><button id="fullscreen" title="Pełny ekran (F)">Pełny ekran <kbd>F</kbd></button></nav>
+<aside id="speaker-panel" aria-label="Notatki prelegenta i źródła" hidden><button id="close-notes" aria-label="Zamknij notatki">×</button><h2>Notatki i źródła</h2><div id="speaker-content"></div></aside>
+<div id="live-status" class="sr-only" aria-live="polite"></div>
+<noscript>Włącz JavaScript, aby używać nawigacji i diagramów prezentacji.</noscript>
+</body>
+</html>

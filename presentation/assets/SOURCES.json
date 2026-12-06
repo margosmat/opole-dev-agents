@@ -1,0 +1,19 @@
+{
+  "checked_on": "2026-12-04",
+  "background": {"file": "vice-background.png", "source": "Generated with OpenAI ImageGen for this presentation", "description": "Original Miami sunset inspired pink and purple background with subtle palm silhouettes"},
+  "logos": [
+    {"file": "logos/langchain.png", "source": "https://github.com/langchain-ai.png", "project": "https://github.com/langchain-ai/langchain"},
+    {"file": "logos/google.png", "source": "https://github.com/google.png", "project": "https://github.com/google/adk-python", "note": "Google organization logo used for Google ADK"},
+    {"file": "logos/n8n.jpg", "source": "https://github.com/n8n-io.png", "project": "https://github.com/n8n-io/n8n"},
+    {"file": "logos/crewai.png", "source": "https://github.com/crewAIInc.png", "project": "https://github.com/crewAIInc/crewAI"},
+    {"file": "logos/llamaindex.png", "source": "https://github.com/run-llama.png", "project": "https://github.com/run-llama/llama_index"},
+    {"file": "logos/microsoft.png", "source": "https://github.com/microsoft.png", "project": "https://github.com/microsoft/agent-framework", "note": "Microsoft organization logo"},
+    {"file": "logos/openai.png", "source": "https://github.com/openai.png", "project": "https://github.com/openai/openai-agents-python", "note": "OpenAI organization logo"},
+    {"file": "logos/pydantic.png", "source": "https://github.com/pydantic.png", "project": "https://github.com/pydantic/pydantic-ai"},
+    {"file": "logos/agno.png", "source": "https://github.com/agno-agi.png", "project": "https://github.com/agno-agi/agno"},
+    {"file": "logos/huggingface.png", "source": "https://github.com/huggingface.png", "project": "https://github.com/huggingface/smolagents"},
+    {"file": "logos/mastra.png", "source": "https://github.com/mastra-ai.png", "project": "https://github.com/mastra-ai/mastra"},
+    {"file": "logos/haystack.png", "source": "https://github.com/deepset-ai.png", "project": "https://github.com/deepset-ai/haystack"},
+    {"file": "logos/strands.png", "source": "https://github.com/strands-agents.png", "project": "https://github.com/strands-agents/sdk-python"}
+  ]
+}

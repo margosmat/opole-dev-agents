@@ -4,20 +4,35 @@
     "order_id": "Z-1001",
     "message": "Dzień dobry, przesyłka jeszcze nie dotarła. Klawiatura jest mi potrzebna jutro rano do pracy.",
     "frustration": [0.88, 0.08, 0.03, 0.01],
-    "urgency": [0.01, 0.03, 0.10, 0.86]
+    "urgency": [0.01, 0.03, 0.10, 0.86],
+    "reply": [
+      "Zgłasza Pani, że klawiatura z zamówienia Z-1001 jeszcze nie dotarła.",
+      "Klawiatura jest Pani potrzebna jutro rano do pracy, więc opóźnienie utrudnia przygotowanie do obowiązków.",
+      "Rozumiemy, że termin otrzymania przesyłki ma dla Pani szczególne znaczenie."
+    ]
   },
   {
     "customer_id": "K-002",
     "order_id": "Z-2001",
     "message": "To jest skandal! Nowe etui ma rysę. Mam już dość takich pomyłek!",
     "frustration": [0.01, 0.02, 0.12, 0.85],
-    "urgency": [0.07, 0.83, 0.08, 0.02]
+    "urgency": [0.07, 0.83, 0.08, 0.02],
+    "reply": [
+      "Przykro nam, że nowe etui z zamówienia Z-2001 dotarło z rysą.",
+      "Opisuje Pan rozczarowanie stanem produktu i zniecierpliwienie kolejnymi pomyłkami.",
+      "Rozumiemy Pana irytację związaną z otrzymaniem uszkodzonego etui."
+    ]
   },
   {
     "customer_id": "K-003",
     "order_id": "Z-3001",
     "message": "Monitor dotarł z pękniętą matrycą. Proszę o pomoc.",
     "frustration": [0.14, 0.72, 0.11, 0.03],
-    "urgency": [0.03, 0.18, 0.70, 0.09]
+    "urgency": [0.03, 0.18, 0.70, 0.09],
+    "reply": [
+      "Zgłasza Pani, że monitor z zamówienia Z-3001 dotarł z pękniętą matrycą.",
+      "Problem dotyczy uszkodzenia ekranu otrzymanego urządzenia.",
+      "Rozumiemy Pani prośbę o pomoc w tej sprawie."
+    ]
   }
 ]

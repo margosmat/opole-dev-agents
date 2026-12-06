@@ -13,6 +13,8 @@ from google.adk.events import Event, EventActions
 from google.genai import types
 from opentelemetry import trace
 
+from model_config import BASAL_URL, BIELIK_MODEL
+
 MODEL_TRACER = trace.get_tracer("opole_dev_agents.models")
 
 
@@ -35,7 +37,7 @@ def _use_task_as_prompt(callback_context, llm_request) -> None:
 
 
 async def ask_basal(state: dict, questions: dict, *, url: str | None = None) -> dict:
-    endpoint = url or os.environ.get("OPOLE_BASAL_URL", "http://127.0.0.1:8001")
+    endpoint = url or os.environ.get("OPOLE_BASAL_URL", BASAL_URL)
     payload = {"lang": "pl", "state": state, "questions": questions}
     with MODEL_TRACER.start_as_current_span("basal.decide") as span:
         started = perf_counter()
@@ -73,7 +75,7 @@ def bielik_agent(name: str, instruction, *, max_tokens: int = 512, json_output: 
     from google.adk.models.lite_llm import LiteLlm
 
     model = os.environ.get(
-        "OPOLE_OLLAMA_MODEL", "hf.co/speakleash/Bielik-11B-v3.1-Instruct-GGUF:Q4_K_M"
+        "OPOLE_OLLAMA_MODEL", BIELIK_MODEL
     )
     options = {}
     if json_output:
