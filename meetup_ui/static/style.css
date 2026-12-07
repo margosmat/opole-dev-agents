@@ -247,7 +247,7 @@ h1 {
   overflow-x: auto;
 }
 
-.graph.has-handoff .node {
+.graph.has-handoff .node, .graph.has-summary .node {
   min-width: 110px;
 }
 
@@ -1400,3 +1400,8 @@ textarea::placeholder {
     transition: none!important;
   }
 }
+
+.run-summary { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.65; margin: 0; }
+.artifact { max-width: 100%; }
+.artifact > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.artifact-type { flex-shrink: 0; }

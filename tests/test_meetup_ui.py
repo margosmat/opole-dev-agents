@@ -42,6 +42,17 @@ class MeetupUiTests(unittest.TestCase):
         self.assertIn("javascript", progress.headers["content-type"])
         self.assertEqual(self.client.get("/dev-ui/").status_code, 200)
 
+    def test_office_exposes_a_long_example_in_the_interface(self):
+        from office.agent import CASES
+
+        config = self.client.get("/meetup/api/config").json()
+        example = next(
+            item for item in config["workflows"]["office"]["examples"]
+            if item["label"] == "Rozbudowane zgłoszenie"
+        )
+        self.assertEqual(example["text"], CASES["usterka"]["additional_examples"][0]["text"])
+        self.assertGreater(len(example["text"].split("\n\n")), 1)
+
     def test_live_spans_include_running_calls_and_remain_scoped_to_session(self):
         session_id = str(uuid4())
         tracer = trace.get_tracer("test-meetup-ui")
@@ -66,6 +77,10 @@ class MeetupUiTests(unittest.TestCase):
         for app, messages in (
             ("complaints", [examples["complaints"]["examples"][0]["text"]]),
             ("office", ["Latarnia przy przejściu na Wrocławskiej nie działa.", "Przy Wrocławskiej 18, obok przystanku."]),
+            ("office", [
+                next(item["text"] for item in examples["office"]["examples"] if item["label"] == "Rozbudowane zgłoszenie"),
+                "Przy Wrocławskiej 18, obok przystanku.",
+            ]),
             ("jobs", ["Szukaj nowych ofert IT."]),
         ):
             session = self.client.post(f"/apps/{app}/users/ui-test/sessions", json={}).json()
@@ -97,9 +112,9 @@ class MeetupUiTests(unittest.TestCase):
                     if event.get("content") and any(part.get("text") for part in event["content"].get("parts", []))
                 ))
             elif app == "jobs":
-                filename = "cv-aleksandra-lis.docx"
-                self.assertEqual(history["state"]["job_cv"]["offer_id"], "java-82")
-                self.assertEqual(len(history["state"]["job_ranking"]), 5)
+                self.assertEqual({cv["offer_id"] for cv in history["state"]["job_cvs"]}, {"dotnet-data", "java-82", "java-80"})
+                self.assertEqual(len(history["state"]["job_ranking"]), 7)
+                self.assertIn("Przygotowano 3 CV", history["state"]["job_summary"]["text"])
                 # ADK may resend the final event in SSE. The UI replaces it by ID.
                 unique_events = {event["id"]: event for event in events}
                 stage_events = [
@@ -107,16 +122,20 @@ class MeetupUiTests(unittest.TestCase):
                 ]
                 self.assertEqual(
                     [event["author"] for event in stage_events],
-                    ["scan_offers", "rank_offers", "tailor_cv"],
+                    ["scan_offers", "rank_offers", "jobs", "summarize_run"],
                 )
                 self.assertEqual(len({event["invocationId"] for event in stage_events}), 1)
                 agent_names = {span["attributes"].get("gen_ai.agent.name") for span in spans}
-                self.assertTrue({"scan_offers", "rank_offers", "tailor_cv"}.issubset(agent_names))
+                self.assertTrue({"scan_offers", "rank_offers", "summarize_run"}.issubset(agent_names))
+                self.assertEqual(len({name for name in agent_names if name and name.startswith("tailor_cv_")}), 3)
+                self.assertIn("invoke_node tailor_cvs", {span["name"] for span in spans})
             else:
                 self.assertEqual(history["state"]["complaint_triage"]["order_id"], "Z-1001")
                 self.assertEqual(history["state"]["complaint_handoff"]["flag"], "priority_delivery_review")
                 self.assertTrue(any(span["attributes"].get("gen_ai.tool.name") == "forward_complaint" for span in spans))
                 continue
-            response = self.client.get(base + "/artifacts/" + filename)
-            self.assertEqual(response.status_code, 200)
-            self.assertIn("data", response.json()["inlineData"])
+            filenames = [filename] if app == "office" else [cv["filename"] for cv in history["state"]["job_cvs"]]
+            for filename in filenames:
+                response = self.client.get(base + "/artifacts/" + filename)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("data", response.json()["inlineData"])

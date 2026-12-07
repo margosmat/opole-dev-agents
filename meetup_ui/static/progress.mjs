@@ -19,10 +19,12 @@ export function currentExecutionSpans({ spans, events, busy, startedAt }) {
 export function stageForSpan(span) {
   if (span.attributes["gen_ai.tool.name"] === "forward_complaint") return "handoff";
   if (span.name === "basal.decide") return "decision";
-  if (span.name.startsWith("generate_content")) return "writer";
   const node = span.attributes["gen_ai.agent.name"] || span.name.replace(/^invoke_(?:node|agent|workflow) /, "");
+  if (["summarize_run", "job_summary"].includes(node)) return "summary";
+  if (node.startsWith("tailor_cv_") || node.startsWith("cv_evidence_")) return "writer";
+  if (span.name.startsWith("generate_content")) return "writer";
   return {
-    scan_offers: "context", rank_offers: "rules", tailor_cv: "writer",
+    scan_offers: "context", rank_offers: "rules", tailor_cvs: "writer",
     office_route: "decision", office_collect: "context", office_draft: "writer", office_document: "result",
   }[node];
 }
@@ -59,8 +61,11 @@ export function workflowStageStates({ appId, sessionState, events, active, busy,
   } else {
     if (runState.job_scan) states.context = "done";
     if (runState.job_ranking) Object.assign(states, { decision: "done", rules: "done" });
-    if (runState.job_cv) Object.assign(states, { writer: "done", result: "done" });
-    if (!busy && runState.job_cv === null && runState.job_ranking) states.writer = "skipped";
+    if (runState.job_cvs_ready) {
+      states.writer = runState.job_ranking?.some((offer) => offer.accepted) ? "done" : "skipped";
+      states.result = runState.job_cv_errors?.length ? "error" : runState.job_cvs?.length ? "done" : "skipped";
+    }
+    if (runState.job_summary) states.summary = "done";
   }
   for (const span of active) {
     const stage = stageForSpan(span);

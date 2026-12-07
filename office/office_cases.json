@@ -13,6 +13,12 @@
     "title": "Zgłoszenie usterki infrastruktury miejskiej",
     "description": "Zgłoszenie miejsca i rodzaju awarii latarni, chodnika lub innej infrastruktury.",
     "example": "Latarnia przy przejściu na Wrocławskiej nie działa.",
+    "additional_examples": [
+      {
+        "label": "Rozbudowane zgłoszenie",
+        "text": "Zgłaszam powiązane usterki oświetlenia i chodnika przy przystanku oraz przejściu dla pieszych w pobliżu Wrocławskiej 18. Proszę przygotować zgłoszenie obejmujące wszystkie opisane problemy i oczekiwane działania.\n\nOd połowy listopada dwie latarnie przy przystanku nie świecą, a trzecia gaśnie po kilku minutach. Po zmroku trudno zauważyć krawężnik i osoby oczekujące na przejście. Korzystam z tego miejsca codziennie około godziny 6.30 i ponownie po godzinie 17.00. Problem występuje w obu tych porach.\n\nNa chodniku obok przystanku sześć płyt jest zapadniętych lub przechylonych. Po deszczu tworzy się tam szeroka kałuża, która utrzymuje się także następnego dnia. Osoby wychodzące z autobusu omijają ją, schodząc na jezdnię. Przy krawędzi chodnika leżą luźne fragmenty nawierzchni.\n\nZ przystanku korzystają osoby starsze, dzieci idące do szkoły oraz opiekunowie z wózkami. Wąskie przejście pomiędzy kałużą a wiatą utrudnia przejazd wózkiem. Czwartego grudnia widziałem, jak starsza osoba potknęła się na jednej z płyt. Nie wiem, czy doznała obrażeń, dlatego proszę nie przedstawiać tego zdarzenia jako potwierdzonego wypadku.\n\nDwudziestego ósmego listopada zgłosiłem problem telefonicznie, ale nie otrzymałem numeru zgłoszenia. Do tej pory nie zauważyłem naprawy ani oznaczenia uszkodzonego miejsca. Mogę przekazać zdjęcia wykonane po zmroku i po opadach. Zdjęcia pokazują wyłącznie stan infrastruktury.\n\nProszę o sprawdzenie wszystkich trzech latarni, naprawę uszkodzonych płyt i ocenę przyczyny gromadzenia się wody. Do czasu naprawy proszę o zabezpieczenie luźnych elementów oraz oznaczenie bezpiecznego przejścia. Zależy mi na zachowaniu dostępu do przystanku podczas prowadzonych prac.\n\nProszę również o potwierdzenie przyjęcia zgłoszenia i wskazanie planowanej kolejności działań. Jeżeli poszczególne usterki obsługują różne jednostki, proszę o przekazanie im odpowiednich części zgłoszenia. Nie wskazuję terminu naprawy, ponieważ nie znam zakresu potrzebnych prac."
+      }
+    ],
     "keywords": ["usterk", "latarn", "chodnik", "awari", "nie działa"],
     "fields": [
       {"key": "miejsce", "label": "Dokładna lokalizacja", "question": "Podaj numer budynku albo inny punkt orientacyjny przy usterce."}

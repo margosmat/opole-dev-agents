@@ -101,7 +101,8 @@ class TraceTests(unittest.TestCase):
         self.assertEqual(visible_reply["invocationId"], invocation_id)
         self.assertEqual(model_event["usageMetadata"]["promptTokenCount"], 123)
         self.assertEqual(model_event["usageMetadata"]["candidatesTokenCount"], 17)
-        self.assertIsNone(model_event.get("content"))
+        self.assertTrue(model_event["customMetadata"]["internal_model"])
+        self.assertIn("etui", model_event["content"]["parts"][0]["text"])
         self.assertIn("etui", model_event["customMetadata"]["model_response"]["parts"][0]["text"])
         history = self.client.get(
             f"/apps/complaints/users/demo/sessions/{self.session_id}",

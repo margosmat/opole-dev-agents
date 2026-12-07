@@ -6,28 +6,34 @@ from unittest.mock import AsyncMock, patch
 from zipfile import ZipFile
 
 import httpx
+from docx import Document
 from google.adk import Workflow
 from google.adk.agents import LlmAgent
 from google.adk.models.base_llm import BaseLlm
 from google.adk.models.llm_response import LlmResponse
 from google.adk.runners import InMemoryRunner
 from google.genai import types
+from pydantic import Field
 
-from office.agent import CASES, build_agent
+from office.agent import CASES, build_agent, render_case
 
 
 class OfficeModel(BaseLlm):
     response_text: str
     original: str
+    reply_finish_reason: types.FinishReason = types.FinishReason.STOP
+    prompts: list[str] = Field(default_factory=list)
 
     async def generate_content_async(self, llm_request, stream=False):
-        assert self.original in str(llm_request.config.system_instruction)
+        prompt = str(llm_request.config.system_instruction)
+        self.prompts.append(prompt)
+        assert json.dumps(self.original, ensure_ascii=False) in prompt
         yield LlmResponse(
             content=types.Content(role="model", parts=[types.Part(text=self.response_text)]),
             usage_metadata=types.GenerateContentResponseUsageMetadata(
                 prompt_token_count=42, candidates_token_count=12, total_token_count=54,
             ),
-            finish_reason=types.FinishReason.STOP, model_version="test-bielik",
+            finish_reason=self.reply_finish_reason, model_version="test-bielik",
         )
 
 
@@ -67,6 +73,86 @@ class OfficeWorkflowTests(unittest.IsolatedAsyncioTestCase):
         )
         with ZipFile(io.BytesIO(artifact.inline_data.data)) as archive:
             return archive.read("word/document.xml").decode()
+
+    async def document(self, runner, session, filename):
+        artifact = await runner.artifact_service.load_artifact(
+            app_name="office", user_id=session.user_id, session_id=session.id, filename=filename,
+        )
+        return Document(io.BytesIO(artifact.inline_data.data))
+
+    async def test_long_fixture_example_preserves_paragraphs_in_the_document(self):
+        original = CASES["usterka"]["additional_examples"][0]["text"]
+        runner, session = await self.create_runner()
+        _, state, _ = await self.send(runner, session, original)
+        self.assertEqual(state["office_case"]["key"], "usterka")
+        _, state, _ = await self.send(runner, session, "Przy Wrocławskiej 18, obok przystanku.")
+        self.assertTrue(state["office_case"]["complete"])
+        doc = await self.document(runner, session, "szkic-usterka.docx")
+        body = [paragraph.text for paragraph in doc.paragraphs]
+        self.assertEqual(body[body.index("Opis sprawy") + 1:], original.split("\n\n"))
+
+    async def test_local_long_draft_uses_word_headings_lists_and_bold_text(self):
+        original = CASES["usterka"]["additional_examples"][0]["text"]
+        parts = original.split("\n\n")
+        draft = (
+            "## Przedmiot zgłoszenia\n\n" + parts[0] +
+            "\n\n## Opis sytuacji\n\n" + "\n\n".join(parts[1:5]) +
+            "\n\n## Oczekiwane działania\n\n"
+            "- **Oświetlenie:** Proszę o sprawdzenie wszystkich trzech latarni.\n"
+            "- Proszę o naprawę uszkodzonych płyt i ocenę przyczyny gromadzenia się wody.\n"
+            "- Proszę o zabezpieczenie luźnych elementów oraz oznaczenie bezpiecznego przejścia.\n"
+            "- Proszę o zachowanie dostępu do przystanku podczas prac.\n\n" + parts[6]
+        )
+        model = OfficeModel(model="test-bielik", original=original, response_text=draft)
+        runner, session = await self.create_runner(mode="local", model=model)
+        await self.send(runner, session, "/sprawa usterka")
+        await self.send(runner, session, original)
+        location = "Przy Wrocławskiej 18, obok przystanku."
+        _, state, _ = await self.send(runner, session, location)
+        self.assertEqual(state["office_draft_source"], "bielik")
+        self.assertEqual(len(model.prompts), 1)
+        data, _ = json.JSONDecoder().raw_decode(model.prompts[0].split("DANE SPRAWY:\n", 1)[1].lstrip())
+        self.assertEqual(data, {
+            "rodzaj_sprawy": CASES["usterka"]["title"], "opis": original,
+            "dane_formularza": {"Dokładna lokalizacja": location},
+        })
+        doc = await self.document(runner, session, "szkic-usterka.docx")
+        self.assertEqual(
+            [p.text for p in doc.paragraphs if p.style.name == "Heading 2"],
+            ["Przedmiot zgłoszenia", "Opis sytuacji", "Oczekiwane działania"],
+        )
+        bullets = [p for p in doc.paragraphs if p.style.name == "List Bullet"]
+        self.assertEqual(len(bullets), 4)
+        self.assertTrue(any(run.bold and run.text == "Oświetlenie:" for run in bullets[0].runs))
+        for paragraph in doc.paragraphs:
+            self.assertNotIn("##", paragraph.text)
+            self.assertNotIn("**", paragraph.text)
+            self.assertFalse(paragraph.text.startswith("- "))
+        self.assertTrue(all(part in [p.text for p in doc.paragraphs] for part in parts[1:5]))
+
+    async def test_truncated_draft_preserves_the_complete_original_text(self):
+        original = CASES["usterka"]["additional_examples"][0]["text"]
+        model = OfficeModel(
+            model="test-bielik", original=original, response_text="## Urwany fragment",
+            reply_finish_reason=types.FinishReason.MAX_TOKENS,
+        )
+        runner, session = await self.create_runner(mode="local", model=model)
+        await self.send(runner, session, "/sprawa usterka")
+        await self.send(runner, session, original)
+        with self.assertLogs("office.agent", level="WARNING"):
+            reply, state, _ = await self.send(runner, session, "Przy Wrocławskiej 18, obok przystanku.")
+        self.assertIn("w brzmieniu podanym przez użytkownika", reply)
+        self.assertEqual(state["office_draft_source"], "user_description")
+        doc = await self.document(runner, session, "szkic-usterka.docx")
+        body = [p.text for p in doc.paragraphs]
+        self.assertNotIn("Urwany fragment", body)
+        self.assertEqual(body[body.index("Opis sprawy") + 1:], original.split("\n\n"))
+
+    def test_user_description_is_kept_as_literal_text_without_markdown_rendering(self):
+        original = "## Opis użytkownika\n\n- **Tak zapisano treść.**"
+        doc = Document(io.BytesIO(render_case(CASES["usterka"], description=original)))
+        self.assertEqual([p.text for p in doc.paragraphs][-2:], original.split("\n\n"))
+        self.assertFalse(any(p.style.name == "Heading 2" for p in doc.paragraphs))
 
     async def test_registered_cases_collect_fields_then_generate_docx(self):
         answers = {
@@ -220,7 +306,8 @@ class OfficeWorkflowTests(unittest.IsolatedAsyncioTestCase):
         model_event, = [event for event in events if event.author == "office_description"]
         self.assertEqual(model_event.usage_metadata.prompt_token_count, 42)
         self.assertIn("model_response", model_event.custom_metadata)
-        self.assertIsNone(model_event.content)
+        self.assertTrue(model_event.custom_metadata["internal_model"])
+        self.assertIn("wydatkach", model_event.content.parts[0].text)
         xml = await self.document_xml(runner, session, "szkic-informacja.docx")
         self.assertIn("Proszę o informację o wydatkach na remont rynku.", xml)
         self.assertIn("anna@example.com", xml)

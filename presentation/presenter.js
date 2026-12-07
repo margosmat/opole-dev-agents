@@ -14,22 +14,25 @@ function node(x,y,w,title,subtitle,kind='python') {
   const c = palette[kind];
   return `<g><rect x="${x}" y="${y}" width="${w}" height="88" rx="12" fill="#25132f" fill-opacity=".92" stroke="${c}" stroke-width="1.7"/><text x="${x+20}" y="${y+32}" fill="${c}" font-size="24" font-weight="700">${escapeText(title)}</text><text x="${x+20}" y="${y+62}" fill="#ddc9e6" font-size="18">${escapeText(subtitle)}</text></g>`;
 }
-function edge(path,label='',x=0,y=0,dashed=false) {
-  return `<g><path d="${path}" fill="none" stroke="#d5badf" stroke-width="2" ${dashed?'stroke-dasharray="6 6"':''} marker-end="url(#arrow)"/>${label?`<text x="${x}" y="${y}" fill="#cfb4d9" font-size="17">${escapeText(label)}</text>`:''}</g>`;
+function decision(x,y,firstLine,secondLine) {
+  return `<g><polygon points="${x},${y-68} ${x+125},${y} ${x},${y+68} ${x-125},${y}" fill="#25132f" fill-opacity=".92" stroke="${palette.bielik}" stroke-width="2"/><text x="${x}" y="${y-7}" text-anchor="middle" fill="${palette.bielik}" font-size="24" font-weight="700">${escapeText(firstLine)}</text><text x="${x}" y="${y+22}" text-anchor="middle" fill="#ddc9e6" font-size="18">${escapeText(secondLine)}</text></g>`;
+}
+function edge(path,label='',x=0,y=0,dashed=false,labelSize=17) {
+  return `<g><path d="${path}" fill="none" stroke="#d5badf" stroke-width="2" ${dashed?'stroke-dasharray="6 6"':''} marker-end="url(#arrow)"/>${label?`<text x="${x}" y="${y}" fill="#cfb4d9" font-size="${labelSize}">${escapeText(label)}</text>`:''}</g>`;
 }
 function svg(title,content) {
   return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escapeText(title)}" viewBox="0 0 1416 410"><title>${escapeText(title)}</title><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#d5badf"/></marker></defs>${content}</svg>`;
 }
 const diagrams = {
-  react: svg('Cykl ReAct: model wybiera narzędzie, kod wykonuje akcję, obserwacja wraca do modelu, a gotowa odpowiedź kończy pętlę',
-    edge('M240 89 H320')+edge('M720 89 H1020','narzędzie',820,74)+
-    edge('M1207 133 V255')+edge('M1020 299 H680 V133','kolejna decyzja',755,284)+
-    edge('M400 133 V200 H220 V255','gotowa odpowiedź',225,188)+
-    node(20,45,220,'Zadanie','użytkownik podaje cel','user')+
-    node(320,45,400,'Reason','Model wybiera kolejny krok.','bielik')+
-    node(1020,45,375,'Act','Kod wykonuje narzędzie.','tool')+
-    node(1020,255,375,'Observe','Wynik trafia do historii.','python')+
-    node(20,255,400,'Odpowiedź','Agent kończy zadanie.','user')),
+  react: svg('Cykl ReAct na podstawie n8n: zapytanie trafia do modelu, który wybiera akcję lub odpowiedź; wynik narzędzia wraca jako obserwacja do kolejnej decyzji',
+    edge('M708 93 V117')+
+    edge('M583 185 H325 V300','',0,0,true)+
+    edge('M833 185 H1150 V300','Zakończenie',945,170,true)+
+    edge('M500 344 H708 V253','Observe',525,325,false,21)+
+    node(578,5,260,'Zapytanie','Użytkownik podaje zadanie.','user')+
+    decision(708,185,'Reason','Model wybiera krok.')+
+    node(150,300,350,'Act','Kod wykonuje wybraną akcję.','tool')+
+    node(1000,300,300,'Odpowiedź','Agent zwraca wynik.','user')),
   complaints: svg('Reklamacja: dane klienta i zamówienia, dwa sygnały Basala, polityka Python, odpowiedź Bielika i fikcyjne przekazanie narzędziem',
     edge('M240 89 H320')+edge('M570 89 H650')+edge('M930 89 H1020')+
     edge('M1200 133 V255')+edge('M1020 299 H930')+edge('M650 299 H570')+
@@ -52,19 +55,22 @@ const diagrams = {
     node(660,45,280,'Wybór formularza','udostępnienie wzoru DOCX')+
     node(1020,45,365,'Pola i walidacja','stan sesji, kolejne pytania')+
     node(320,255,260,'Doprecyzowanie','lub ręczny wybór sprawy','user')+
-    node(1020,255,365,'Opis Bielika','krótki tekst z podanych faktów','bielik')+
+    node(1020,255,365,'Opis Bielika','sekcje i akapity z podanych faktów','bielik')+
     node(660,255,280,'Gotowy szkic DOCX','szablon + dane + opis','tool')),
-  jobs: svg('Oferty pracy: skan i deduplikacja, wymagania, dopasowanie i wymagania twarde, ranking, wybór dowodów i CV lub zakończenie bez CV',
-    edge('M280 89 H355')+edge('M655 89 H730')+edge('M1070 89 H1140')+
-    edge('M1267 133 V255','jest oferta ≥ 80%',1122,205)+edge('M1140 299 H1065')+edge('M730 299 H655')+
-    edge('M1267 133 V165 H520 V255','brak oferty: koniec na rankingu',635,190,true)+
-    node(20,45,260,'ScanOffers','źródło + nowe identyfikatory')+
-    node(355,45,300,'Wymagania oferty','fixture lub ekstrakcja Bielika','bielik')+
-    node(730,45,340,'Dopasowanie','Python + Basal dla trudnych par','basal')+
-    node(1140,45,255,'Ranking','twarde warunki + próg')+
-    node(1140,255,255,'Najlepsza oferta','wybór kwalifikującej się')+
-    node(730,255,335,'Dobór dowodów','Bielik wybiera istniejące ID','bielik')+
-    node(355,255,300,'Wynik','ranking + CV lub powody odmowy','tool')),
+  jobs: svg('Oferty pracy: skan, wymagania, dopasowanie i ranking, równoległy agent CV dla każdej zaakceptowanej oferty, a następnie podsumowanie całego przebiegu',
+    edge('M265 89 H345')+edge('M630 89 H710')+edge('M1025 89 H1095')+
+    edge('M1245 133 V175 H160 V225','dla każdej pasującej oferty',370,161)+
+    edge('M525 175 V225')+edge('M890 175 V225')+
+    edge('M160 313 V360 H1070 V269 H1115')+edge('M525 313 V360')+edge('M890 313 V360')+
+    edge('M1395 89 H1405 V195 H1255 V225','brak ofert',1270,184,true)+
+    node(20,45,245,'ScanOffers','7 ofert demonstracyjnych')+
+    node(345,45,285,'Wymagania','ekstrakcja dla ofert live','bielik')+
+    node(710,45,315,'Dopasowanie','Python + Basal','basal')+
+    node(1095,45,300,'Ranking','100%, 82%, 80%: akceptacja')+
+    node(20,225,280,'Agent CV 1','CV dla oferty .NET','bielik')+
+    node(385,225,280,'Agent CV 2','CV dla oferty Java','bielik')+
+    node(750,225,280,'Agent CV 3','CV dla oferty integracji','bielik')+
+    node(1115,225,280,'Podsumowanie','Bielik opisuje cały przebieg','bielik')),
 };
 document.querySelectorAll('[data-diagram]').forEach(element => {
   const name = element.dataset.diagram;
@@ -143,7 +149,7 @@ function applyPresenter(data){
     const links=data.links.filter(link=>link&&typeof link.label==='string'&&typeof link.url==='string'&&/^(https?:\/\/|mailto:)/i.test(link.url));
     if(links.length){container.replaceChildren(...links.map(link=>{const a=document.createElement('a');a.textContent=link.label;a.href=link.url;a.target='_blank';a.rel='noopener';return a;}));}
   }
-  if(typeof data.event==='string'&&data.event.trim())document.querySelector('.cover .eyebrow span').textContent=data.event;
+  if(typeof data.event==='string'&&data.event.trim())document.querySelector('.cover .eyebrow').textContent=data.event;
 }
 // Inline config also works when opening index.html directly from the filesystem.
 if(window.PRESENTER)applyPresenter(window.PRESENTER);

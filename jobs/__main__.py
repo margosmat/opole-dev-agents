@@ -29,19 +29,23 @@ async def run(source: str, limit: int, out: Path, replay: bool) -> int:
             current = await runner.session_service.get_session(
                 app_name="jobs", user_id=session.user_id, session_id=session.id,
             )
-            report = {key: current.state[key] for key in ("job_scan", "job_ranking", "job_errors", "job_cv")}
-            if entry := report["job_cv"]:
+            report = {key: current.state[key] for key in ("job_scan", "job_ranking", "job_errors", "job_cvs", "job_cv_errors", "job_summary")}
+            for entry in report["job_cvs"]:
                 artifact = await runner.artifact_service.load_artifact(
                     app_name="jobs", user_id=session.user_id, session_id=session.id, filename=entry["filename"],
                 )
                 (out / entry["filename"]).write_bytes(artifact.inline_data.data)
+            (out / "summary.txt").write_text(report["job_summary"]["text"] + "\n", encoding="utf-8")
             (out / "ranking.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         finally:
             await runner.close()
         with db:
             db.executemany(
                 "INSERT OR IGNORE INTO seen (source, id) VALUES (?, ?)",
-                ((source, entry["id"]) for entry in report["job_ranking"]),
+                (
+                    (source, entry["id"]) for entry in report["job_ranking"]
+                    if entry["id"] not in {error["offer_id"] for error in report["job_cv_errors"]}
+                ),
             )
 
     for offer in report["job_ranking"]:
@@ -51,10 +55,11 @@ async def run(source: str, limit: int, out: Path, replay: bool) -> int:
             print(f"  {offer['source']}: {offer['url']}")
     if errors := report["job_errors"]:
         print(f"Oferty do ponownej oceny: {len(errors)}. Szczegóły są w rankingu.")
-    if entry := report["job_cv"]:
+    for entry in report["job_cvs"]:
         print(f"CV: {out / entry['filename']}")
+    print("\n" + report["job_summary"]["text"])
     print(f"Nowe oferty: {report['job_scan']['new_count']}. Ranking: {out / 'ranking.json'}")
-    return int(bool(report["job_errors"] and not report["job_ranking"]))
+    return int(bool(report["job_cv_errors"] or (report["job_errors"] and not report["job_ranking"])))
 
 
 def main() -> int:

@@ -1,7 +1,18 @@
 {
   "checked_on": "2026-12-04",
   "background": {"file": "vice-background.png", "source": "Generated with OpenAI ImageGen for this presentation", "description": "Original Miami sunset inspired pink and purple background with subtle palm silhouettes"},
+  "diagrams": [
+    {
+      "slide": 3,
+      "name": "ReAct cycle",
+      "source": "https://blog.n8n.io/react-agent/",
+      "reference_image": "https://storage.ghost.io/c/0d/78/0d78b34c-0c5f-4975-900e-61d00ccb1c2d/content/images/2026/04/06f2cf46-df40-48f9-a798-931222b0f70a_590x592.jpg",
+      "adaptation": "Editable SVG using ReAct labels (Reason, Act, Observe) and Polish supporting text in a 16:9 layout, preserving query, action, observation and final-answer paths.",
+      "checked_on": "2026-12-07"
+    }
+  ],
   "logos": [
+    {"file": "logos/bielik.svg", "source": "https://cms.bielik.ai/uploads/logo_white_c82553ab16.svg", "project": "https://www.bielik.ai/", "note": "Official white logo, displayed without recoloring and with its original proportions"},
     {"file": "logos/langchain.png", "source": "https://github.com/langchain-ai.png", "project": "https://github.com/langchain-ai/langchain"},
     {"file": "logos/google.png", "source": "https://github.com/google.png", "project": "https://github.com/google/adk-python", "note": "Google organization logo used for Google ADK"},
     {"file": "logos/n8n.jpg", "source": "https://github.com/n8n-io.png", "project": "https://github.com/n8n-io/n8n"},

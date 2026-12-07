@@ -118,12 +118,14 @@ async def run_model(
             output.text = "".join(
                 part.text for part in event.content.parts or [] if part.text and not part.thought
             ).strip()
-        # Keep the original event ID and usage for ADK's trace lookup. Internal
-        # model output belongs in event metadata while the workflow composes its reply.
+        # ADK Web associates model messages with traces through the original
+        # event ID and content. Workflow Lab uses this marker to hide intermediate
+        # model output from its conversation while retaining it in the inspector.
         metadata = dict(event.custom_metadata or {})
+        metadata["internal_model"] = True
         if event.content:
             metadata["model_response"] = event.content.model_dump(mode="json", exclude_none=True)
-        yield event.model_copy(update={"content": None, "custom_metadata": metadata})
+        yield event.model_copy(update={"custom_metadata": metadata})
     if not output.text:
         raise ValueError(f"{agent.name} returned an empty answer")
 

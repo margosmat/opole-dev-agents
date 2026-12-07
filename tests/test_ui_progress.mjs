@@ -74,8 +74,8 @@ test("office and jobs completion updates take precedence over running trace snap
   assert.equal(office.decision, "done");
   assert.equal(office.writer, "done");
   const jobs = progress({
-    appId: "jobs", events: [userMessage, update({ job_scan: {}, job_ranking: [], job_cv: {} })],
-    active: [basal, writer, { name: "invoke_agent tailor_cv", status: "running", attributes: { "gen_ai.agent.name": "tailor_cv" } }],
+    appId: "jobs", events: [userMessage, update({ job_scan: {}, job_ranking: [{ accepted: true }], job_cvs: [{}], job_cvs_ready: true, job_summary: {} })],
+    active: [basal, writer, { name: "invoke_node tailor_cvs", status: "running", attributes: { "gen_ai.agent.name": "tailor_cvs" } }],
   });
   assert.equal(jobs.decision, "done");
   assert.equal(jobs.rules, "done");
@@ -85,11 +85,12 @@ test("office and jobs completion updates take precedence over running trace snap
 test("skipping CV generation is not confused with completion of a previous run", () => {
   const states = progress({
     appId: "jobs", busy: false,
-    sessionState: { job_cv: null, job_ranking: [] },
-    events: [userMessage, update({ job_ranking: [], job_cv: null })],
+    sessionState: { job_cvs: [], job_ranking: [] },
+    events: [userMessage, update({ job_ranking: [], job_cvs: [], job_cvs_ready: true, job_summary: {} })],
   });
   assert.equal(states.writer, "skipped");
-  assert.equal(states.result, undefined);
+  assert.equal(states.result, "skipped");
+  assert.equal(states.summary, "done");
 });
 
 test("native office nodes map to the corresponding workflow stages", () => {
@@ -155,4 +156,30 @@ test("a failed handoff stays visibly failed when the customer reply is ready", (
   const states = progress({ events: [userMessage, update({ ...complaintState, complaint_handoff: { status: "error" } })] });
   assert.equal(states.handoff, "error");
   assert.equal(states.result, "done");
+});
+
+
+test("parallel CV calls map to writing and the final Bielik call maps to summary", () => {
+  assert.equal(stageForSpan({name: "invoke_agent cv_evidence_123", attributes: {}}), "writer");
+  assert.equal(stageForSpan({name: "invoke_agent tailor_cv_123", attributes: {}}), "writer");
+  assert.equal(stageForSpan({name: "invoke_node tailor_cvs", attributes: {}}), "writer");
+  assert.equal(stageForSpan({name: "invoke_agent job_summary", attributes: {}}), "summary");
+  assert.equal(stageForSpan({name: "invoke_agent summarize_run", attributes: {}}), "summary");
+});
+
+test("resetting the CV list does not finish the parallel stage before the join", () => {
+  const states = progress({appId: "jobs", events: [userMessage, update({job_scan: {}, job_cvs: [], job_cvs_ready: false})],
+    active: [{name: "invoke_agent cv_evidence_123", status: "running", attributes: {}}]});
+  assert.equal(states.writer, "running");
+  assert.equal(states.result, undefined);
+  assert.equal(states.summary, undefined);
+});
+
+test("the summary can run after CV completion and preserves a partial document failure", () => {
+  const states = progress({appId: "jobs", events: [userMessage, update({job_ranking: [{accepted: true}],
+    job_cvs: [{}], job_cv_errors: [{offer_id: "failed"}], job_cvs_ready: true})],
+    active: [{name: "invoke_agent job_summary", status: "running", attributes: {}}]});
+  assert.equal(states.writer, "done");
+  assert.equal(states.result, "error");
+  assert.equal(states.summary, "running");
 });

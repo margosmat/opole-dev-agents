@@ -1,6 +1,7 @@
 {
   "name": "Aleksandra Lis",
   "contact": "Opole · aleksandra.lis@example.com",
+  "summary": "Rozwijam usługi w C# i REST API od pięciu lat. Tworzyłam rozwiązania do obsługi przesyłek i rozliczania dostaw. Pracowałam z PostgreSQL, RabbitMQ i Dockerem.",
   "skills": {
     "c#": {"level": "commercial", "years": 5, "family": "backend", "evidence": ["work-most", "work-opole"]},
     "java": {"level": "beginner", "years": 0, "family": "backend", "evidence": ["project-rozklad"]},

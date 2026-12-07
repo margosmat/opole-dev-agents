@@ -1,4 +1,4 @@
-import { currentExecutionSpans, workflowStageStates } from "./progress.mjs";
+import { currentRunEvents, currentExecutionSpans, workflowStageStates } from "./progress.mjs?v=a3d16c0ecc65";
 
 const appId = location.pathname.split("/").filter(Boolean).at(-1);
 const elements = Object.fromEntries(
@@ -98,7 +98,7 @@ async function refreshSession() {
 
 function renderConversation() {
   const visible = events.filter((event) =>
-    !event.partial && event.content?.parts?.some((part) => part.text && !part.thought),
+    !event.customMetadata?.internal_model && !event.partial && event.content?.parts?.some((part) => part.text && !part.thought),
   );
   const fragment = document.createDocumentFragment();
   for (const event of visible) {
@@ -202,7 +202,7 @@ function renderResults() {
     elements.results.append(card);
   }
   const artifacts = new Map();
-  for (const event of events) {
+  for (const event of (appId === "jobs" ? currentRunEvents(events) : events)) {
     for (const [filename, version] of Object.entries(event.actions?.artifactDelta || {})) {
       artifacts.set(filename, version);
     }
@@ -233,6 +233,12 @@ function renderResults() {
     }
     elements.results.append(table);
   }
+  if (appId === "jobs" && sessionState.job_summary) {
+    const summary = element("section", "ranking");
+    summary.append(element("div", "ranking-title", "Podsumowanie przebiegu"));
+    summary.append(element("p", "run-summary", sessionState.job_summary.text));
+    elements.results.append(summary);
+  }
 }
 
 function currentSpans() {
@@ -257,7 +263,7 @@ function renderGraph(active) {
   if (!busy && events.length) note = "Możesz kontynuować rozmowę.";
   if (sessionState.complaint_triage) note = sessionState.complaint_triage.rule;
   if (sessionState.office_case?.key) note = "Ścieżka · " + sessionState.office_case.key;
-  if (sessionState.job_cv) note = "Wybrana oferta · " + sessionState.job_cv.offer_id;
+  if (sessionState.job_cvs_ready) note = "Przygotowane CV · " + sessionState.job_cvs.length;
   elements["graph-note"].textContent = note;
 }
 
@@ -277,6 +283,7 @@ function pretty(value) {
 
 function spanLabel(span) {
   const name = span.attributes["gen_ai.agent.name"] || span.name.replace(/^invoke_(?:node|agent|workflow) /, "");
+  if (name.startsWith("tailor_cv_") || name.startsWith("cv_evidence_")) return "CV · " + name.split("_").at(-1);
   if (span.attributes["gen_ai.tool.name"] === "forward_complaint") return "Narzędzie · przekazanie zgłoszenia";
   if (span.name === "basal.decide") return "Basal · decyzja";
   if (span.name.startsWith("generate_content")) return "Bielik · generowanie";
@@ -285,8 +292,8 @@ function spanLabel(span) {
     bielik_reply: "Redakcja odpowiedzi", office_description: "Opis dokumentu",
     office_turn: "Obsługa tury", office_input: "Wiadomość i komendy", office_route: "Klasyfikacja sprawy",
     office_collect: "Zbieranie pól", office_draft: "Redakcja opisu", office_document: "Tworzenie dokumentu",
-    scan_offers: "Pobranie ofert", rank_offers: "Ocena dopasowania", tailor_cv: "Przygotowanie CV",
-    cv_evidence: "Dobór doświadczenia",
+    scan_offers: "Pobranie ofert", rank_offers: "Ocena dopasowania", tailor_cvs: "Równoległe przygotowanie CV",
+    summarize_run: "Podsumowanie przebiegu", job_summary: "Podsumowanie Bielika",
   }[name] || span.name.replace("invoke_workflow ", "Workflow · ").replace("invoke_agent ", "");
 }
 
@@ -500,6 +507,7 @@ async function initialize() {
   elements.mode.classList.toggle("fixture", catalog.mode === "fixture");
   elements.graph.replaceChildren();
   elements.graph.classList.toggle("has-handoff", workflow.nodes.some((node) => node.id === "handoff"));
+  elements.graph.classList.toggle("has-summary", workflow.nodes.some((node) => node.id === "summary"));
   for (const [index, node] of workflow.nodes.entries()) {
     if (index) elements.graph.append(element("div", "edge"));
     const card = element("div", "node");

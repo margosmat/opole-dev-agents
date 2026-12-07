@@ -33,7 +33,13 @@ WORKFLOWS = {
         "title": "Sprawa opisana własnymi słowami",
         "description": "Rozpoznanie sprawy, uzupełnienie danych i dokument gotowy do pobrania.",
         "placeholder": "Napisz, jaką sprawę chcesz załatwić…",
-        "examples": [{"label": case["title"].split(" ", 1)[1], "text": case["example"]} for case in CASES.values()],
+        "examples": [
+            example for case in CASES.values()
+            for example in [
+                {"label": case["title"].split(" ", 1)[1], "text": case["example"]},
+                *case.get("additional_examples", []),
+            ]
+        ],
         "nodes": [
             {"id": "decision", "label": "Rodzaj sprawy", "kind": "Basal", "detail": "Wybór ścieżki"},
             {"id": "context", "label": "Dane do wniosku", "kind": "Rozmowa", "detail": "Pytania uzupełniające"},
@@ -52,9 +58,10 @@ WORKFLOWS = {
             {"id": "context", "label": "Nowe oferty", "kind": "Dane", "detail": "Zestaw demonstracyjny"},
             {"id": "decision", "label": "Pokrewne technologie", "kind": "Basal", "detail": "Ocena zbieżności"},
             {"id": "rules", "label": "Ranking", "kind": "Python", "detail": "Próg 80% i wymogi twarde"},
-            {"id": "writer", "label": "Dobór doświadczenia", "kind": "Bielik", "detail": "Priorytety oferty"},
-            {"id": "result", "label": "Dopasowane CV", "kind": "Wynik", "detail": "Plik DOCX"},
+            {"id": "writer", "label": "Równoległe agenty CV", "kind": "Bielik", "detail": "Osobny kontekst każdej oferty"},
+            {"id": "result", "label": "Dopasowane CV", "kind": "Wynik", "detail": "DOCX dla każdej pasującej oferty"},
+            {"id": "summary", "label": "Podsumowanie", "kind": "Bielik", "detail": "Wynik całego przebiegu"},
         ],
-        "edges": [["context", "decision"], ["decision", "rules"], ["rules", "writer"], ["writer", "result"]],
+        "edges": [["context", "decision"], ["decision", "rules"], ["rules", "writer"], ["writer", "result"], ["result", "summary"]],
     },
 }
