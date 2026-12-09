@@ -56,7 +56,7 @@ def validate_requirements(records: list[dict], *, description: str | None = None
     return requirements
 
 
-async def uncertain_matches(requirements: list[dict], skills: dict, mode: str) -> dict:
+def uncertain_pairs(requirements: list[dict], skills: dict) -> dict:
     pairs = {}
     for requirement in requirements:
         key = requirement["key"]
@@ -66,6 +66,11 @@ async def uncertain_matches(requirements: list[dict], skills: dict, mode: str) -
         for candidate, facts in skills.items():
             if facts["family"] == family and facts["level"] == "commercial":
                 pairs[f"para_{len(pairs)}"] = (key, candidate)
+    return pairs
+
+
+async def uncertain_matches(requirements: list[dict], skills: dict, mode: str) -> dict:
+    pairs = uncertain_pairs(requirements, skills)
     if not pairs:
         return {}
 
@@ -115,7 +120,7 @@ def match_requirement(requirement: dict, skills: dict, inferred: dict) -> tuple[
     return 0, [], "brak dopasowania"
 
 
-async def rank_offer(offer: dict, requirements: list[dict], skills: dict, mode: str) -> dict:
+def hard_gate_reasons(offer: dict, requirements: list[dict], skills: dict) -> list[str]:
     reasons = []
     if not location_matches(offer["location"]):
         reasons.append(f"Lokalizacja oferty: {offer['location']}")
@@ -123,7 +128,15 @@ async def rank_offer(offer: dict, requirements: list[dict], skills: dict, mode: 
         skill = skills.get(requirement["key"], {})
         if requirement["mandatory"] and (not skill or skill["years"] < requirement["years"]):
             reasons.append(f"Wymaganie twarde: {requirement['skill']}")
-    inferred = await uncertain_matches(requirements, skills, mode) if not reasons else {}
+    return reasons
+
+
+async def rank_offer(offer: dict, requirements: list[dict], skills: dict, mode: str, *, inferred_matches: dict | None = None) -> dict:
+    reasons = hard_gate_reasons(offer, requirements, skills)
+    inferred = (
+        inferred_matches if inferred_matches is not None
+        else await uncertain_matches(requirements, skills, mode)
+    ) if not reasons else {}
     breakdown = []
     for requirement in requirements:
         coverage, evidence, explanation = match_requirement(requirement, skills, inferred)

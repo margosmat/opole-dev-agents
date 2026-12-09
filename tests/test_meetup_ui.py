@@ -28,7 +28,10 @@ class MeetupUiTests(unittest.TestCase):
 
     def test_pages_and_native_adk_share_one_app(self):
         config = self.client.get("/meetup/api/config").json()
-        self.assertEqual(set(config["workflows"]), {"complaints", "office", "jobs"})
+        self.assertEqual(set(config["workflows"]), {
+            "complaints", "office", "jobs", "complaints_llm_only", "office_llm_only", "jobs_llm_only",
+        })
+        self.assertTrue(set(config["workflows"]).issubset(self.client.get("/list-apps").json()))
         self.assertNotIn("meetup_ui", self.client.get("/list-apps").json())
         for app in config["workflows"]:
             response = self.client.get(f"/meetup/{app}")
@@ -52,6 +55,39 @@ class MeetupUiTests(unittest.TestCase):
         )
         self.assertEqual(example["text"], CASES["usterka"]["additional_examples"][0]["text"])
         self.assertGreater(len(example["text"].split("\n\n")), 1)
+
+    def test_llm_only_apps_stream_native_tool_events_and_spans(self):
+        workflows = self.client.get("/meetup/api/config").json()["workflows"]
+        for app, tool, state_key in (
+            ("complaints_llm_only", "forward_complaint", "complaint_reply_ready"),
+            ("office_llm_only", "select_office_case", "office_case"),
+            ("jobs_llm_only", "assess_skill_transfer", "job_cvs_ready"),
+        ):
+            with self.subTest(app=app):
+                session = self.client.post(f"/apps/{app}/users/clone-ui-test/sessions", json={}).json()
+                response = self.client.post("/run_sse", json={
+                    "appName": app, "userId": "clone-ui-test", "sessionId": session["id"],
+                    "streaming": True,
+                    "newMessage": {"role": "user", "parts": [{"text": workflows[app]["examples"][0]["text"]}]},
+                })
+                self.assertEqual(response.status_code, 200)
+                events = [json.loads(line[6:]) for line in response.text.splitlines() if line.startswith("data: ")]
+                self.assertFalse(any(event.get("errorCode") for event in events), events)
+                self.assertTrue(any(
+                    part.get("functionCall", {}).get("name") == tool
+                    for event in events for part in event.get("content", {}).get("parts", [])
+                ))
+                base = f"/apps/{app}/users/clone-ui-test/sessions/{session['id']}"
+                history = self.client.get(base).json()
+                self.assertTrue(history["state"][state_key])
+                spans = self.client.get(f"/meetup/api/execution/{session['id']}").json()["spans"]
+                self.assertTrue(any(span["attributes"].get("gen_ai.tool.name") == tool for span in spans))
+                self.assertTrue(any(span["name"].startswith("generate_content") for span in spans))
+                self.assertFalse(any(span["name"] == "basal.decide" for span in spans))
+                self.assertFalse(any(node["kind"] == "Basal" for node in workflows[app]["nodes"]))
+                for event in events:
+                    for filename in event.get("actions", {}).get("artifactDelta", {}):
+                        self.assertEqual(self.client.get(base + "/artifacts/" + filename).status_code, 200)
 
     def test_live_spans_include_running_calls_and_remain_scoped_to_session(self):
         session_id = str(uuid4())

@@ -66,7 +66,10 @@ def select_action(assessment: Assessment, price: int, status: str, message: str)
     minimum = POLICY["minimum_score_confidence"]
     if cost == "wysoki":
         action, rule = "consultant_review", "wysoki koszt"
-    elif min(assessment.frustration.confidence, assessment.urgency.confidence) < minimum:
+    elif assessment.needs_review or any(
+        score.confidence is not None and score.confidence < minimum
+        for score in (assessment.frustration, assessment.urgency)
+    ):
         action, rule = "consultant_review", "niepewna ocena modelu"
     elif status == "w transporcie" and assessment.urgency.level >= POLICY["priority_urgency"]:
         action, rule = "priority_delivery_review", "pilna sprawa dotycząca przesyłki w transporcie"
@@ -146,6 +149,7 @@ def fixture_reply(customer_id: str, order_id: str, message: str, product: str, u
 class ComplaintAgent(BaseAgent):
     mode: str
     basal_url: str
+    llm_only: bool = False
     writer: LlmAgent | None = None
 
     async def _run_async_impl(self, ctx: InvocationContext) -> AsyncGenerator[Event, None]:
@@ -234,7 +238,23 @@ class ComplaintAgent(BaseAgent):
             )
             return
 
-        if self.mode == "fixture":
+        if self.llm_only:
+            from llm_tools import complaint_assessment
+
+            fixture = fixture_assessment(customer_id, order_id, message)
+            if self.mode == "fixture" and fixture is None:
+                yield make_event(ctx, self.name, "Wybierz przygotowany przykład albo uruchom tryb lokalnych modeli.")
+                return
+            result = {}
+            try:
+                async for event in complaint_assessment(ctx, self.mode, message, order["status"], fixture, result):
+                    yield event
+                assessment = result["assessment"]
+            except Exception:
+                LOGGER.warning("Bielik complaint assessment failed", exc_info=True)
+                yield make_event(ctx, self.name, "Ocena reklamacji jest chwilowo niedostępna. Sprawdź model w Ollama i ponów próbę.")
+                return
+        elif self.mode == "fixture":
             assessment = fixture_assessment(customer_id, order_id, message)
             if assessment is None:
                 yield make_event(
@@ -290,6 +310,21 @@ class ComplaintAgent(BaseAgent):
         yield make_event(
             ctx, self.name, complaint_draft_source=source, complaint_reply=reply,
         )
+        if self.llm_only:
+            from llm_tools import complaint_handoff
+
+            result = {}
+            try:
+                async for event in complaint_handoff(ctx, self.mode, {
+                    "customer_id": customer_id, "order_id": order_id, "sku": item["sku"],
+                    "flag": decision["action"], "customer_reply": reply,
+                }, result):
+                    yield event
+            except Exception:
+                LOGGER.warning("Bielik complaint handoff failed", exc_info=True)
+                yield make_event(ctx, self.name, complaint_handoff={"status": "error", "demo": True})
+            yield make_event(ctx, self.name, reply, complaint_reply_ready=True)
+            return
         call = types.FunctionCall(id="handoff_" + uuid4().hex, name=handoff_tool.name, args={
             "customer_id": customer_id, "order_id": order_id, "sku": item["sku"],
             "flag": decision["action"], "customer_reply": reply,
@@ -328,16 +363,17 @@ class ComplaintAgent(BaseAgent):
         yield make_event(ctx, self.name, reply, complaint_reply_ready=True)
 
 
-def build_agent() -> ComplaintAgent:
+def build_agent(*, llm_only: bool = False) -> ComplaintAgent:
     mode = model_mode()
     writer = (
         bielik_agent("bielik_reply", reply_instruction, max_tokens=384, json_output=True)
         if mode == "local" else None
     )
     return ComplaintAgent(
-        name="complaints",
+        name="complaints_llm_only" if llm_only else "complaints",
         description="Asystent reklamacyjny",
         mode=mode,
+        llm_only=llm_only,
         basal_url=os.environ.get("OPOLE_BASAL_URL", BASAL_URL),
         writer=writer,
         sub_agents=[writer] if writer else [],

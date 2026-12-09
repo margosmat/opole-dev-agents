@@ -100,6 +100,7 @@ class ScanOffers(BaseAgent):
 
 class RankOffers(BaseAgent):
     mode: str
+    llm_only: bool = False
     extractor: LlmAgent | None = None
 
     async def _run_async_impl(self, ctx: InvocationContext) -> AsyncGenerator[Event, None]:
@@ -119,7 +120,20 @@ class RankOffers(BaseAgent):
                         yield event
                     raw = read_model_list(output.text, "requirements")
                     requirements = validate_requirements(raw, description=description)
-                ranking.append(await rank_offer(offer, requirements, skills, self.mode))
+                inferred = None
+                if self.llm_only:
+                    from jobs.matching import hard_gate_reasons, uncertain_pairs
+                    from llm_tools import skill_matching
+
+                    # Preserve the hard gates before asking about partial matches.
+                    pairs = uncertain_pairs(requirements, skills) if not hard_gate_reasons(offer, requirements, skills) else {}
+                    inferred = {}
+                    if pairs:
+                        result = {}
+                        async for event in skill_matching(ctx, self.mode, pairs, skills, result, offer["id"]):
+                            yield event
+                        inferred = result["matches"]
+                ranking.append(await rank_offer(offer, requirements, skills, self.mode, inferred_matches=inferred))
             except Exception as error:
                 LOGGER.warning("Could not assess offer %s: %s", offer["id"], error)
                 errors.append({
@@ -306,7 +320,7 @@ class SummarizeRun(BaseAgent):
         yield make_event(ctx, self.name, text, job_summary={"text": text, "source": source})
 
 
-def build_agent(source: str = "fixture", *, limit: int = 10, seen_ids: list[str] | None = None) -> Workflow:
+def build_agent(source: str = "fixture", *, limit: int = 10, seen_ids: list[str] | None = None, llm_only: bool = False) -> Workflow:
     mode = model_mode()
     if source == "live" and mode != "local":
         raise ValueError("Live listings require OPOLE_MODEL_MODE=local to read their requirements")
@@ -338,11 +352,11 @@ def build_agent(source: str = "fixture", *, limit: int = 10, seen_ids: list[str]
         yield make_event(ctx.get_invocation_context(), "tailor_cvs", job_cvs=cvs, job_cv_errors=errors, job_cvs_ready=True)
 
     return Workflow(
-        name="jobs", description="Skanowanie ofert, równoległe CV i podsumowanie przebiegu",
+        name="jobs_llm_only" if llm_only else "jobs", description="Skanowanie ofert, równoległe CV i podsumowanie przebiegu",
         edges=[(
             "START",
             ScanOffers(name="scan_offers", source=source, limit=limit, seen_ids=seen_ids or []),
-            RankOffers(name="rank_offers", mode=mode, extractor=extractor, sub_agents=[extractor] if extractor else []),
+            RankOffers(name="rank_offers", mode=mode, llm_only=llm_only, extractor=extractor, sub_agents=[extractor] if extractor else []),
             tailor_all,
             SummarizeRun(name="summarize_run", writer=writer, sub_agents=[writer] if writer else []),
         )],

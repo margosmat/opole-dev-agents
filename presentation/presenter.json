@@ -1,6 +1,9 @@
 {
-  "name": "",
-  "role": "",
+  "name": "Mateusz Margos",
+  "role": "AI Vertical w CSHARK\nTrener Eskadry Bielika\nAI Mentor w Tech to the Rescue",
   "event": "opole.dev 08.12.2026",
-  "links": []
+  "links": [
+    {"label": "linkedin.com/in/mateusz-margos/", "url": "https://www.linkedin.com/in/mateusz-margos/"},
+    {"label": "margosmat.dev", "url": "https://margosmat.dev"}
+  ]
 }

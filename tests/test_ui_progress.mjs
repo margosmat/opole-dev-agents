@@ -2,6 +2,30 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { currentExecutionSpans, stageForSpan, workflowStageStates } from "../meetup_ui/static/progress.mjs";
 
+test("LLM-only clones use their workflow family's progress states", () => {
+  for (const [family, delta, expected] of [
+    ["complaints", { complaint_reply_ready: true }, "result"],
+    ["office", { office_case: { key: "usterka", complete: true } }, "result"],
+    ["jobs", { job_summary: { text: "Gotowe" } }, "summary"],
+  ]) {
+    const states = workflowStageStates({
+      appId: family + "_llm_only", sessionState: delta, active: [], busy: false,
+      events: [{ author: "user" }, { actions: { stateDelta: delta } }],
+    });
+    assert.equal(states[expected], "done");
+  }
+});
+
+test("native decision models and tools map to the decision stage", () => {
+  for (const name of ["complaint_assessment", "office_router", "job_skill_matcher"]) {
+    assert.equal(stageForSpan({ name: "generate_content bielik", attributes: { "gen_ai.agent.name": name } }), "decision");
+  }
+  for (const name of ["assess_complaint", "select_office_case", "assess_skill_transfer"]) {
+    assert.equal(stageForSpan({ name: "execute_tool " + name, attributes: { "gen_ai.tool.name": name } }), "decision");
+  }
+  assert.equal(stageForSpan({ name: "generate_content bielik", attributes: { "gen_ai.agent.name": "complaint_dispatch" } }), "handoff");
+});
+
 const userMessage = { author: "user" };
 const update = (stateDelta, invocationId = "current") => ({
   author: "complaints", invocationId, actions: { stateDelta },

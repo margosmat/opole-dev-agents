@@ -19,7 +19,10 @@ export function currentExecutionSpans({ spans, events, busy, startedAt }) {
 export function stageForSpan(span) {
   if (span.attributes["gen_ai.tool.name"] === "forward_complaint") return "handoff";
   if (span.name === "basal.decide") return "decision";
+  if (["assess_complaint", "select_office_case", "assess_skill_transfer"].includes(span.attributes["gen_ai.tool.name"])) return "decision";
   const node = span.attributes["gen_ai.agent.name"] || span.name.replace(/^invoke_(?:node|agent|workflow) /, "");
+  if (["complaint_assessment", "office_router", "job_skill_matcher"].includes(node)) return "decision";
+  if (node === "complaint_dispatch") return "handoff";
   if (["summarize_run", "job_summary"].includes(node)) return "summary";
   if (node.startsWith("tailor_cv_") || node.startsWith("cv_evidence_")) return "writer";
   if (span.name.startsWith("generate_content")) return "writer";
@@ -30,6 +33,7 @@ export function stageForSpan(span) {
 }
 
 export function workflowStageStates({ appId, sessionState, events, active, busy, firstStage }) {
+  appId = appId.replace(/_llm_only$/, "");
   // Session state survives conversation turns. Only events after the latest user
   // message can confirm that this run completed a decision or generated a result.
   const runState = Object.assign({}, ...currentRunEvents(events).map((event) => event.actions?.stateDelta));

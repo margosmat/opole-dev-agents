@@ -1,6 +1,7 @@
-import { currentRunEvents, currentExecutionSpans, workflowStageStates } from "./progress.mjs?v=a3d16c0ecc65";
+import { currentRunEvents, currentExecutionSpans, workflowStageStates } from "./progress.mjs?v=7c91ad71de41";
 
 const appId = location.pathname.split("/").filter(Boolean).at(-1);
+const workflowFamily = appId.replace(/_llm_only$/, "");
 const elements = Object.fromEntries(
   [...document.querySelectorAll("[id]")].map((element) => [element.id, element]),
 );
@@ -117,7 +118,7 @@ function renderConversation() {
     const empty = element("div", "empty-chat");
     empty.append(element("div", "empty-symbol", ">_"));
     const copy = element("div");
-    copy.append(element("p", "", appId === "jobs" ? "Uruchom workflow i sprawdź dopasowania." : "Zacznij od opisu sprawy."));
+    copy.append(element("p", "", workflowFamily === "jobs" ? "Uruchom workflow i sprawdź dopasowania." : "Zacznij od opisu sprawy."));
     copy.append(element("small", "", "Możesz też skorzystać z przykładów poniżej."));
     empty.append(copy);
     fragment.append(empty);
@@ -129,7 +130,7 @@ function renderConversation() {
 }
 
 function followUps() {
-  if (appId === "complaints" && sessionState.complaint_pending) {
+  if (workflowFamily === "complaints" && sessionState.complaint_pending) {
     const pending = sessionState.complaint_pending;
     if (!pending.order_id) {
       const orders = { "K-001": ["Z-1001", "Z-1002"], "K-002": ["Z-2001", "Z-2002"], "K-003": ["Z-3001"] };
@@ -139,7 +140,7 @@ function followUps() {
       return [{ label: "Etui ochronne", text: "ETU-01" }, { label: "Szkło ochronne", text: "SZK-01" }];
     }
   }
-  if (appId === "office") {
+  if (workflowFamily === "office") {
     const current = sessionState.office_case;
     if (current?.key && !current.complete) {
       if (!current.description) return workflow.examples;
@@ -185,7 +186,7 @@ async function downloadArtifact(filename, version) {
 
 function renderResults() {
   elements.results.replaceChildren();
-  if (appId === "complaints" && sessionState.complaint_handoff) {
+  if (workflowFamily === "complaints" && sessionState.complaint_handoff) {
     const handoff = sessionState.complaint_handoff;
     const accepted = handoff.status === "accepted";
     const card = element("section", "handoff " + (accepted ? "accepted" : "failed"));
@@ -202,7 +203,7 @@ function renderResults() {
     elements.results.append(card);
   }
   const artifacts = new Map();
-  for (const event of (appId === "jobs" ? currentRunEvents(events) : events)) {
+  for (const event of (workflowFamily === "jobs" ? currentRunEvents(events) : events)) {
     for (const [filename, version] of Object.entries(event.actions?.artifactDelta || {})) {
       artifacts.set(filename, version);
     }
@@ -219,7 +220,7 @@ function renderResults() {
     }
     elements.results.append(files);
   }
-  if (appId === "jobs" && sessionState.job_ranking?.length) {
+  if (workflowFamily === "jobs" && sessionState.job_ranking?.length) {
     const table = element("section", "ranking");
     table.append(element("div", "ranking-title", "Dopasowanie ofert"));
     for (const offer of sessionState.job_ranking) {
@@ -233,7 +234,7 @@ function renderResults() {
     }
     elements.results.append(table);
   }
-  if (appId === "jobs" && sessionState.job_summary) {
+  if (workflowFamily === "jobs" && sessionState.job_summary) {
     const summary = element("section", "ranking");
     summary.append(element("div", "ranking-title", "Podsumowanie przebiegu"));
     summary.append(element("p", "run-summary", sessionState.job_summary.text));
@@ -285,10 +286,14 @@ function spanLabel(span) {
   const name = span.attributes["gen_ai.agent.name"] || span.name.replace(/^invoke_(?:node|agent|workflow) /, "");
   if (name.startsWith("tailor_cv_") || name.startsWith("cv_evidence_")) return "CV · " + name.split("_").at(-1);
   if (span.attributes["gen_ai.tool.name"] === "forward_complaint") return "Narzędzie · przekazanie zgłoszenia";
+  if (span.attributes["gen_ai.tool.name"]) return "Narzędzie · " + span.attributes["gen_ai.tool.name"];
   if (span.name === "basal.decide") return "Basal · decyzja";
   if (span.name.startsWith("generate_content")) return "Bielik · generowanie";
   return {
     complaints: "Obsługa reklamacji", office: "Sprawa urzędowa", jobs: "Szukanie pracy",
+    complaints_llm_only: "Reklamacje · LLM only", office_llm_only: "Urząd · LLM only", jobs_llm_only: "Praca · LLM only",
+    complaint_assessment: "Bielik · ocena zgłoszenia", complaint_dispatch: "Bielik · przekazanie",
+    office_router: "Bielik · wybór sprawy", job_skill_matcher: "Bielik · pokrewieństwo technologii",
     bielik_reply: "Redakcja odpowiedzi", office_description: "Opis dokumentu",
     office_turn: "Obsługa tury", office_input: "Wiadomość i komendy", office_route: "Klasyfikacja sprawy",
     office_collect: "Zbieranie pól", office_draft: "Redakcja opisu", office_document: "Tworzenie dokumentu",

@@ -4,7 +4,7 @@ Local Google ADK demos for the meetup **Workflow agentowe z użyciem modeli decy
 
 ## Presentation and minimal ReAct agent
 
-The [12-slide presentation](presentation/index.html) includes three workflow diagrams, speaker notes with sources, and a clickable framework-logo reveal. Run `python3 -m http.server 8080 --bind 127.0.0.1` from this directory, then open <http://127.0.0.1:8080/presentation/>. Navigation: arrows, `F` for fullscreen, `N` for notes. Fill the presenter details in `presentation/presenter.json`. See [presentation instructions](presentation/README.md).
+The [14-slide presentation](presentation/index.html) includes three workflow diagrams, speaker notes with sources, and a clickable framework-logo reveal. Run `python3 -m http.server 8080 --bind 127.0.0.1` from this directory, then open <http://127.0.0.1:8080/presentation/>. Navigation: arrows, `F` for fullscreen, `N` for notes. Presenter details are stored in `presentation/presenter.json` and in the closing slide’s HTML. See [presentation instructions](presentation/README.md).
 
 Run the standalone ReAct loop without an agent framework:
 
@@ -71,9 +71,70 @@ Open [Workflow Lab](http://127.0.0.1:8000/meetup). Each workflow has its own pag
 
 This command serves the custom UI at `/meetup` and the native ADK interface at `/dev-ui/` in the same FastAPI application. It uses the existing ADK session, event-stream, and artifact endpoints. If another ADK server is already listening on port 8000, stop it first or use `uv run --locked python -m meetup_ui --port 8002`.
 
-The command above uses fixture mode by default. For real model calls, start Ollama and Basal, then use the complete application command in [Local model mode](#local-model-mode). That command sets `OPOLE_MODEL_MODE=local` and serves the same interface with model calls enabled.
+The command above uses fixture mode by default. For real model calls, start Ollama and use `OPOLE_MODEL_MODE=local`. The original three workflows also require Basal; the [LLM-only variants](#llm-only-variants) run with Ollama alone. See the complete commands in [Local model mode](#local-model-mode).
 
 The inspector records active and completed spans in a bounded, in-memory buffer. A server restart clears this live trace history. Session messages and artifacts use ADK's normal local storage. Example chips fill the input so you can edit them before sending.
+
+## LLM-only variants
+
+Each demo has an additional variant that uses Bielik for decisions and writing. The variants share the original data, policy rules and document generators. Each has a separate ADK application name and session history.
+
+| Application | Native model-requested tools | Interface |
+| --- | --- | --- |
+| `complaints_llm_only` | `assess_complaint`, `forward_complaint` | [/meetup/complaints_llm_only](http://127.0.0.1:8000/meetup/complaints_llm_only) |
+| `office_llm_only` | `select_office_case` | [/meetup/office_llm_only](http://127.0.0.1:8000/meetup/office_llm_only) |
+| `jobs_llm_only` | `assess_skill_transfer` for ambiguous technology pairs | [/meetup/jobs_llm_only](http://127.0.0.1:8000/meetup/jobs_llm_only) |
+
+Start Ollama and download Bielik as described in [Local model mode](#local-model-mode), then start the application. Basal can remain stopped when you use these three variants.
+
+~~~sh
+LITELLM_LOCAL_MODEL_COST_MAP=True OPOLE_MODEL_MODE=local \
+  OLLAMA_API_BASE=http://127.0.0.1:11434 \
+  uv run --locked python -m meetup_ui
+~~~
+
+Select a name ending in `_llm_only` in either interface. Restart the backend after updating the repository. The native ADK CLI also supports `uv run --locked adk run complaints_llm_only` and `uv run --locked adk run office_llm_only` with the same environment variables. Run the jobs variant in a terminal to save its three CVs, ranking and summary:
+
+~~~sh
+LITELLM_LOCAL_MODEL_COST_MAP=True OPOLE_MODEL_MODE=local \
+  OLLAMA_API_BASE=http://127.0.0.1:11434 \
+  uv run --locked python -m jobs_llm_only --replay
+~~~
+
+The jobs command writes to `.adk/jobs_llm_only` by default. Add `--source live --limit 3` to scan live listings. Its CV agents still run concurrently with a separate prompt for each accepted offer, and Bielik summarizes the complete run after all CV branches finish.
+
+The complaint assessment returns levels from 0 to 3 and a `needs_review` flag. Its confidence is `null`, and its probability arrays are empty. Python checks the cost policy and sends ambiguous assessments to a consultant. The handoff tool validates every identifier, flag and the exact customer reply against session state. Repeated tool requests in one dispatch reuse the existing receipt. The office tool selects an allowed route or asks for clarification. The job tool can choose only candidate pairs supplied by Python; hard requirements and the 80% threshold remain code checks.
+
+```mermaid
+flowchart LR
+  A[Customer and order] --> B[Bielik calls assess_complaint]
+  B --> C[Python checks cost and policy]
+  C --> D[Bielik drafts three sentences]
+  D --> E[Bielik calls forward_complaint]
+  E --> F[Demo receipt and customer reply]
+```
+
+```mermaid
+flowchart LR
+  A[Case description] --> B[Bielik calls select_office_case]
+  B --> C{Allowed and clear route?}
+  C -->|No| D[Clarification or manual selection]
+  C -->|Yes| E[Blank DOCX and field collection]
+  E --> F[Bielik formats the description]
+  F --> G[Completed DOCX]
+```
+
+```mermaid
+flowchart LR
+  A[Scan offers] --> B[Validate requirements and hard gates]
+  B --> C[Bielik calls assess_skill_transfer for ambiguous pairs]
+  C --> D[Python calculates coverage and checks 80%]
+  D --> E[Run a CV agent for each accepted offer in parallel]
+  E --> F[Save separate CV documents]
+  F --> G[Bielik summarizes the complete run]
+```
+
+Fixture mode runs the tools through ADK using scripted `FixtureToolModel` responses and prepared annotations. These events are marked `decision_source=fixture`; they involve no model inference or token usage. Local mode sends tool schemas to Bielik through LiteLLM and Ollama. ADK records the original `functionCall` and `functionResponse` events, model spans and tool spans. Each tool task retains its own tool-result history and allows at most four model calls. A missing or invalid tool result stops that decision; the workflow never falls back to Basal. [ADK function tools](https://adk.dev/tools-custom/function-tools/)
 
 ## Complaints
 
@@ -218,7 +279,7 @@ The workflow sends CV requests concurrently. Configure Ollama to process three r
 
 Run a workflow in local mode and open the same session in ADK Web. In Traces, select the Bielik model call to inspect `gen_ai.usage.input_tokens` and `gen_ai.usage.output_tokens`. Its original event content, ID, and `usageMetadata` are preserved so ADK Web can display the intermediate model response and connect it to the trace. The raw response is also available under `customMetadata.model_response`. Workflow Lab hides events marked `customMetadata.internal_model` from its conversation and shows the composed workflow reply; its inspector retains the complete events.
 
-The model location does not determine whether tracing works: local Bielik calls through LiteLLM produce `generate_content` spans. Native model-requested tool calls require an `LlmAgent` with tools. These workflows use Python to control routing, document creation, and other operations. The complaint workflow explicitly dispatches `forward_complaint` and records its FunctionTool events and span. The standalone ReAct demo uses its own JSON protocol and terminal output independently of ADK Web.
+The model location does not determine whether tracing works: local Bielik calls through LiteLLM produce `generate_content` spans. Native model-requested tool calls require an `LlmAgent` with tools. The original three workflows use Python to control routing, document creation, and other operations. The original complaint workflow explicitly dispatches `forward_complaint` and records its FunctionTool events and span. The `_llm_only` variants equip Bielik with native ADK tools for decisions and complaint dispatch. The standalone ReAct demo uses its own JSON protocol and terminal output independently of ADK Web.
 
 Basal calls appear as `basal.decide` spans. Their attributes include the loaded model, request, answers, `basal.duration_ms` for the whole call, and the server's original `basal.usage`. Token counts reported by the server appear under the same `gen_ai.usage.*` attributes. A reported output count of zero is valid for a decision model. Missing counts remain unknown. Failed calls retain timing, HTTP status when available, and error type.
 
@@ -228,7 +289,7 @@ The Traces view groups model spans beneath the workflow response using its `invo
 
 ## Local model mode
 
-Choose the Basal command for your platform below. Each serves the decision API on port 18081, also the default in all workflows. Basal 3.0 uses the distribution `basal-engine`, replacing `basal`. Use `uv sync --locked` for the migration so the old distribution is removed before the new one is installed. [Upstream migration guide](https://github.com/rkinas/basal/blob/v3.0.3/docs/UPGRADING.md)
+The original three workflows use both Ollama and Basal. The `_llm_only` variants use Ollama; follow their [startup instructions](#llm-only-variants) and skip the Basal server steps below. Each Basal command serves the decision API on port 18081, the default in the original workflows. Basal 3.0 uses the distribution `basal-engine`, replacing `basal`. Use `uv sync --locked` for the migration so the old distribution is removed before the new one is installed. [Upstream migration guide](https://github.com/rkinas/basal/blob/v3.0.3/docs/UPGRADING.md)
 
 Start Ollama in one terminal. If Ollama is already running through its desktop app, continue to downloading Bielik.
 

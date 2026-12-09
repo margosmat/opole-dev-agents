@@ -81,11 +81,12 @@ pre {
   padding: 0 36px;
   display: flex;
   align-items: center;
-  gap: 60px;
+  gap: 28px;
   border-bottom: 1px solid #2c343c;
 }
 
 .brand {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -119,10 +120,14 @@ pre {
   display: flex;
   align-items: stretch;
   align-self: stretch;
-  gap: 26px;
+  gap: 20px;
+  min-width: 0;
+  overflow-x: auto;
 }
 
 .topbar nav a {
+  white-space: nowrap;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   font-size: 16px;

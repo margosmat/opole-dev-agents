@@ -285,7 +285,7 @@ async def create_case_document(ctx: Context, node_input: dict) -> AsyncGenerator
     yield event
 
 
-def build_agent() -> Workflow:
+def build_agent(*, llm_only: bool = False) -> Workflow:
     mode = model_mode()
     writer = bielik_agent("office_description", instruction, max_tokens=2048) if mode == "local" else None
     draft = DraftOfficeDescription(
@@ -298,6 +298,20 @@ def build_agent() -> Workflow:
         original = node_input["message"]
         if node_input.get("key"):
             key, routing = node_input["key"], {"source": "manual"}
+        elif llm_only:
+            from llm_tools import office_routing
+
+            result = {}
+            try:
+                fixture_key = (await route_case(original, "fixture"))[0] if mode == "fixture" else None
+                async for event in office_routing(
+                    ctx.get_invocation_context(), mode, original, ROUTES, fixture_key, result,
+                ):
+                    yield event
+                key, routing = result["key"], result["routing"]
+            except Exception:
+                LOGGER.warning("Bielik office routing failed", exc_info=True)
+                key, routing = None, {"source": "bielik_unavailable"}
         else:
             try:
                 key, routing = await route_case(original, mode)
@@ -332,7 +346,7 @@ def build_agent() -> Workflow:
                 await ctx.run_node(create_case_document, description)
 
     return Workflow(
-        name="office", description="Asystent urzędowy",
+        name="office_llm_only" if llm_only else "office", description="Asystent urzędowy",
         edges=[("START", handle_turn)],
     )
 

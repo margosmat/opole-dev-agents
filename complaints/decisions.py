@@ -30,7 +30,7 @@ QUESTIONS = {
 @dataclass(frozen=True)
 class Score:
     level: int
-    confidence: float
+    confidence: float | None
     probabilities: tuple[float, ...]
 
     @classmethod
@@ -48,6 +48,7 @@ class Assessment:
     source: str
     frustration: Score
     urgency: Score
+    needs_review: bool = False
 
 
 async def assess_with_basal(url: str, message: str, order_status: str) -> Assessment:

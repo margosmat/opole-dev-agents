@@ -1,3 +1,4 @@
+from copy import deepcopy
 from pathlib import Path
 
 from demo_support import load_json
@@ -65,3 +66,15 @@ WORKFLOWS = {
         "edges": [["context", "decision"], ["decision", "rules"], ["rules", "writer"], ["writer", "result"], ["result", "summary"]],
     },
 }
+
+for family in ("complaints", "office", "jobs"):
+    WORKFLOWS[family]["family"] = family
+    clone = deepcopy(WORKFLOWS[family])
+    clone["name"] += " · LLM only"
+    clone["description"] += " Bielik podejmuje decyzje przez natywny tool calling ADK."
+    for step in clone["nodes"]:
+        if step["kind"] == "Basal":
+            step["kind"] = "Bielik + Tool"
+        if family == "complaints" and step["id"] == "handoff":
+            step["kind"] = "Bielik + Tool"
+    WORKFLOWS[family + "_llm_only"] = clone

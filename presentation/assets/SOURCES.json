@@ -1,6 +1,10 @@
 {
   "checked_on": "2026-12-04",
-  "background": {"file": "vice-background.png", "source": "Generated with OpenAI ImageGen for this presentation", "description": "Original Miami sunset inspired pink and purple background with subtle palm silhouettes"},
+  "background": {
+    "file": "vice-background.png",
+    "source": "Generated with OpenAI ImageGen for this presentation",
+    "description": "Original Miami sunset inspired pink and purple background with subtle palm silhouettes"
+  },
   "diagrams": [
     {
       "slide": 3,
@@ -12,19 +16,151 @@
     }
   ],
   "logos": [
-    {"file": "logos/bielik.svg", "source": "https://cms.bielik.ai/uploads/logo_white_c82553ab16.svg", "project": "https://www.bielik.ai/", "note": "Official white logo, displayed without recoloring and with its original proportions"},
-    {"file": "logos/langchain.png", "source": "https://github.com/langchain-ai.png", "project": "https://github.com/langchain-ai/langchain"},
-    {"file": "logos/google.png", "source": "https://github.com/google.png", "project": "https://github.com/google/adk-python", "note": "Google organization logo used for Google ADK"},
-    {"file": "logos/n8n.jpg", "source": "https://github.com/n8n-io.png", "project": "https://github.com/n8n-io/n8n"},
-    {"file": "logos/crewai.png", "source": "https://github.com/crewAIInc.png", "project": "https://github.com/crewAIInc/crewAI"},
-    {"file": "logos/llamaindex.png", "source": "https://github.com/run-llama.png", "project": "https://github.com/run-llama/llama_index"},
-    {"file": "logos/microsoft.png", "source": "https://github.com/microsoft.png", "project": "https://github.com/microsoft/agent-framework", "note": "Microsoft organization logo"},
-    {"file": "logos/openai.png", "source": "https://github.com/openai.png", "project": "https://github.com/openai/openai-agents-python", "note": "OpenAI organization logo"},
-    {"file": "logos/pydantic.png", "source": "https://github.com/pydantic.png", "project": "https://github.com/pydantic/pydantic-ai"},
-    {"file": "logos/agno.png", "source": "https://github.com/agno-agi.png", "project": "https://github.com/agno-agi/agno"},
-    {"file": "logos/huggingface.png", "source": "https://github.com/huggingface.png", "project": "https://github.com/huggingface/smolagents"},
-    {"file": "logos/mastra.png", "source": "https://github.com/mastra-ai.png", "project": "https://github.com/mastra-ai/mastra"},
-    {"file": "logos/haystack.png", "source": "https://github.com/deepset-ai.png", "project": "https://github.com/deepset-ai/haystack"},
-    {"file": "logos/strands.png", "source": "https://github.com/strands-agents.png", "project": "https://github.com/strands-agents/sdk-python"}
-  ]
+    {
+      "file": "logos/bielik.svg",
+      "source": "https://cms.bielik.ai/uploads/logo_white_c82553ab16.svg",
+      "project": "https://www.bielik.ai/",
+      "note": "Official white logo, displayed without recoloring and with its original proportions"
+    },
+    {
+      "file": "logos/langchain.png",
+      "source": "https://github.com/langchain-ai.png",
+      "project": "https://github.com/langchain-ai/langchain"
+    },
+    {
+      "file": "logos/google.png",
+      "source": "https://github.com/google.png",
+      "project": "https://github.com/google/adk-python",
+      "note": "Google organization logo used for Google ADK"
+    },
+    {
+      "file": "logos/n8n.jpg",
+      "source": "https://github.com/n8n-io.png",
+      "project": "https://github.com/n8n-io/n8n"
+    },
+    {
+      "file": "logos/crewai.png",
+      "source": "https://github.com/crewAIInc.png",
+      "project": "https://github.com/crewAIInc/crewAI"
+    },
+    {
+      "file": "logos/llamaindex.png",
+      "source": "https://github.com/run-llama.png",
+      "project": "https://github.com/run-llama/llama_index"
+    },
+    {
+      "file": "logos/microsoft.png",
+      "source": "https://github.com/microsoft.png",
+      "project": "https://github.com/microsoft/agent-framework",
+      "note": "Microsoft organization logo"
+    },
+    {
+      "file": "logos/openai.png",
+      "source": "https://github.com/openai.png",
+      "project": "https://github.com/openai/openai-agents-python",
+      "note": "OpenAI organization logo"
+    },
+    {
+      "file": "logos/pydantic.png",
+      "source": "https://github.com/pydantic.png",
+      "project": "https://github.com/pydantic/pydantic-ai"
+    },
+    {
+      "file": "logos/agno.png",
+      "source": "https://github.com/agno-agi.png",
+      "project": "https://github.com/agno-agi/agno"
+    },
+    {
+      "file": "logos/huggingface.png",
+      "source": "https://github.com/huggingface.png",
+      "project": "https://github.com/huggingface/smolagents"
+    },
+    {
+      "file": "logos/mastra.png",
+      "source": "https://github.com/mastra-ai.png",
+      "project": "https://github.com/mastra-ai/mastra"
+    },
+    {
+      "file": "logos/haystack.png",
+      "source": "https://github.com/deepset-ai.png",
+      "project": "https://github.com/deepset-ai/haystack"
+    },
+    {
+      "file": "logos/strands.png",
+      "source": "https://github.com/strands-agents.png",
+      "project": "https://github.com/strands-agents/sdk-python"
+    },
+    {
+      "file": "logos/anthropic.png",
+      "source": "https://github.com/anthropics.png",
+      "project": "https://github.com/anthropics",
+      "checked_on": "2026-12-08",
+      "note": "Official organization profile image, displayed without recoloring or distortion"
+    },
+    {
+      "file": "logos/mistral.png",
+      "source": "https://github.com/mistralai.png",
+      "project": "https://github.com/mistralai",
+      "checked_on": "2026-12-08",
+      "note": "Official organization profile image, displayed without recoloring or distortion"
+    },
+    {
+      "file": "logos/deepseek.png",
+      "source": "https://github.com/deepseek-ai.png",
+      "project": "https://github.com/deepseek-ai",
+      "checked_on": "2026-12-08",
+      "note": "Official organization profile image, displayed without recoloring or distortion"
+    },
+    {
+      "file": "logos/xai.png",
+      "source": "https://github.com/xai-org.png",
+      "project": "https://github.com/xai-org",
+      "checked_on": "2026-12-08",
+      "note": "Official organization profile image, displayed without recoloring or distortion"
+    },
+    {
+      "file": "logos/openrouter.jpg",
+      "source": "https://github.com/OpenRouterTeam.png",
+      "project": "https://github.com/OpenRouterTeam",
+      "checked_on": "2026-12-08",
+      "note": "Official organization profile image, displayed without recoloring or distortion"
+    }
+  ],
+  "learning_resources": [
+    {
+      "slide": 13,
+      "name": "LangChain Academy",
+      "url": "https://academy.langchain.com/",
+      "checked_on": "2026-12-08"
+    },
+    {
+      "slide": 13,
+      "name": "Build an AI Agent with Google ADK",
+      "url": "https://codelabs.developers.google.com/build-ai-agent-google-adk",
+      "checked_on": "2026-12-08"
+    },
+    {
+      "slide": 13,
+      "name": "Inżynieria AI. Tworzenie aplikacji z wykorzystaniem modeli bazowych",
+      "author": "Chip Huyen",
+      "publisher": "O’Reilly; Polish edition: Helion",
+      "url": "https://helion.pl/ksiazki/inzynieria-ai-tworzenie-aplikacji-z-wykorzystaniem-modeli-bazowych-chip-huyen,inaitw.htm",
+      "cover_file": "books/inzynieria-ai.jpg",
+      "cover_source": "https://static01.ebookpoint.pl/global/okladki/vbig/inaitw.jpg",
+      "checked_on": "2026-12-08"
+    }
+  ],
+  "api_platforms": {
+    "slide": 6,
+    "checked_on": "2026-12-08",
+    "sources": [
+      "https://developers.openai.com/api/docs/quickstart",
+      "https://platform.claude.com/docs/en/get-api-key",
+      "https://aistudio.google.com/docs/api-key",
+      "https://docs.mistral.ai/getting-started/quickstarts/studio/activate-and-generate-api-key",
+      "https://api-docs.deepseek.com/",
+      "https://docs.grok.com/developers/quickstart",
+      "https://openrouter.ai/docs/quickstart"
+    ]
+  }
 }
